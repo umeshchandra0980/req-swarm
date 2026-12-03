@@ -1,0 +1,48 @@
+import type { Accessory } from '@/types/shop'
+
+export const accessories: Accessory[] = [
+  {
+    slug: 'clear-case',
+    name: 'Crystal Clear Case',
+    category: 'Cases',
+    image: '/images/accessories/clear-case.png',
+    description: 'Scratch-resistant transparent case with raised edges and a slim, grippy back.',
+    price: 1299,
+    mrp: 1999,
+    rating: 4.5,
+    reviewCount: 412,
+  },
+  {
+    slug: 'fast-charger',
+    name: '65W USB-C Fast Charger',
+    category: 'Charging',
+    image: '/images/accessories/fast-charger.png',
+    description: 'Compact GaN wall charger with dual ports for phones, tablets and laptops.',
+    price: 2499,
+    mrp: 3499,
+    rating: 4.6,
+    reviewCount: 980,
+  },
+  {
+    slug: 'wireless-earbuds',
+    name: 'Wireless Earbuds Pro',
+    category: 'Audio',
+    image: '/images/accessories/wireless-earbuds.png',
+    description: 'Active noise cancellation, transparency mode and up to 30 hours total playback.',
+    price: 5999,
+    mrp: 7999,
+    rating: 4.4,
+    reviewCount: 630,
+  },
+  {
+    slug: 'magnetic-power-bank',
+    name: 'Magnetic Power Bank 10,000 mAh',
+    category: 'Power',
+    image: '/images/accessories/magnetic-power-bank.png',
+    description: 'Slim magnetic power bank that snaps to the back of compatible smartphones.',
+    price: 2999,
+    mrp: 3999,
+    rating: 4.3,
+    reviewCount: 275,
+  },
+]
