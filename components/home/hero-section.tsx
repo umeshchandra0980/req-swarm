@@ -540,11 +540,11 @@ export function HeroSection() {
           <div className="order-3 flex flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:self-start">
             {/* Brand Tabs + Auto-Tour Toggle */}
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-4 border-b border-neutral-200">
+              <div className="flex items-center justify-between gap-3 border-b border-neutral-200">
                 <div
                   role="tablist"
                   aria-label="Select smartphone brand"
-                  className="flex items-center gap-5 sm:gap-7"
+                  className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 [&::-webkit-scrollbar]:hidden"
                 >
                   {SHOWCASE_BRANDS.map((brand, index) => {
                     const isActive = brand.slug === activeBrand
@@ -556,7 +556,7 @@ export function HeroSection() {
                         aria-selected={isActive}
                         onClick={() => selectBrand(brand.slug)}
                         onKeyDown={(e) => handleBrandKeyDown(e, index)}
-                        className={`relative cursor-pointer pb-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                        className={`relative shrink-0 cursor-pointer pb-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                           isActive
                             ? 'text-neutral-950'
                             : 'text-neutral-500 hover:text-neutral-900'
@@ -580,7 +580,7 @@ export function HeroSection() {
                   onClick={() => setIsAutoTour((prev) => !prev)}
                   aria-pressed={isAutoTour}
                   aria-label={isAutoTour ? 'Pause brand rotation' : 'Play brand rotation'}
-                  className="mb-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="mb-2 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   {isAutoTour ? (
                     <>

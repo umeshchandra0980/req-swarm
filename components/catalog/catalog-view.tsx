@@ -101,7 +101,7 @@ export function CatalogView({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             className="rounded-full lg:hidden"
@@ -110,12 +110,12 @@ export function CatalogView({
             <SlidersHorizontal className="size-4" aria-hidden="true" />
             Filters{activeCount > 0 ? ` (${activeCount})` : ''}
           </Button>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             <span className="shrink-0">Sort by</span>
             <select
               value={filters.sort}
               onChange={(event) => updateFilters({ sort: event.target.value as SortOption })}
-              className="h-9 cursor-pointer rounded-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-9 max-w-full min-w-0 cursor-pointer rounded-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
