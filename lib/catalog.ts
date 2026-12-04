@@ -1,5 +1,6 @@
 import { accessories } from '@/data/accessories'
 import { brands } from '@/data/brands'
+import { getFeaturedCase } from '@/data/cases'
 import { products } from '@/data/products'
 import { formatPrice, formatStorage } from '@/lib/format'
 import type {
@@ -116,6 +117,22 @@ export function resolveCartLine(item: CartItem): CartLineDetails | null {
       unitPrice: accessory.price,
       unitMrp: accessory.mrp,
       meta: accessory.category,
+    }
+  }
+
+  const featuredCase = getFeaturedCase(item.slug)
+  if (featuredCase) {
+    const matchedColor = featuredCase.colors.find((c) => c.name === item.colorName)
+    return {
+      slug: featuredCase.slug,
+      name: featuredCase.title,
+      image: matchedColor?.image ?? featuredCase.image,
+      href: '/accessories',
+      unitPrice: featuredCase.price,
+      unitMrp: featuredCase.compareAtPrice ?? featuredCase.price,
+      meta: [item.variantId !== STANDARD_VARIANT_ID ? item.variantId : '', item.colorName]
+        .filter(Boolean)
+        .join(' · ') || 'Cases',
     }
   }
 

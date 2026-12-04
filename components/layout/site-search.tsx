@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 const MAX_SUGGESTIONS = 5
 
-export function SiteSearch({ className }: { className?: string }) {
+export function SiteSearch({ className, autoFocus = false }: { className?: string; autoFocus?: boolean }) {
   const router = useRouter()
   const inputId = useId()
   const listId = useId()
@@ -55,6 +55,7 @@ export function SiteSearch({ className }: { className?: string }) {
         <Input
           id={inputId}
           type="search"
+          autoFocus={autoFocus}
           value={query}
           autoComplete="off"
           placeholder="Search iPhone, Galaxy, OnePlus..."
