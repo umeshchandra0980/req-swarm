@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "frontend-design": {
       "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
@@ -23,6 +24,12 @@
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github"
+    },
+    "liquid-glass": {
+      "source": "bilalgursen/liquid-glass",
+      "sourceType": "github",
+      "skillPath": "skills/liquid-glass/SKILL.md",
+      "computedHash": "8df18ad8e0c7651aa7fb5ceff04eda595a513f8bbcbc0a65a59051771ce4a39c"
     },
     "ui-ux-pro-max": {
       "commit": "eceaaca451febd5d6928f7edde90809ad20d7831",
@@ -64,6 +71,5 @@
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
-  },
-  "version": 2
+  }
 }

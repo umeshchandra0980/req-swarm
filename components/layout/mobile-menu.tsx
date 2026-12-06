@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Menu } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { categoryNav, mainNav } from '@/data/navigation'
 
@@ -12,9 +12,14 @@ export function MobileMenu() {
 
   return (
     <>
-      <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" onClick={() => setIsOpen(true)}>
-        <Menu className="size-5" />
-      </Button>
+      <GlassButton
+        size="md"
+        material="tinted"
+        className="w-10 !px-0 bg-neutral-100/90 text-neutral-900 md:hidden"
+        aria-label="Open menu"
+        onClick={() => setIsOpen(true)}
+        icon={<Menu aria-hidden="true" />}
+      />
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent side="left">

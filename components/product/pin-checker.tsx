@@ -2,8 +2,8 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { CircleCheck, CircleX, Truck } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassInput } from '@/components/liquid-glass/glass-input'
 
 type DeliveryResult = { status: 'available'; date: string } | { status: 'unavailable' } | null
 
@@ -42,29 +42,37 @@ export function PinChecker() {
         <Truck className="size-4" aria-hidden="true" />
         Check delivery
       </p>
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      <form onSubmit={handleSubmit} className="flex items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
           Delivery PIN code
         </label>
-        <Input
+        <GlassInput
           id={inputId}
+          size="lg"
+          material="tinted"
           inputMode="numeric"
           autoComplete="postal-code"
           maxLength={6}
           placeholder="Enter 6-digit PIN"
           value={pin}
+          clearLabel="Clear PIN"
           aria-invalid={hasError || undefined}
           aria-describedby={messageId}
-          onChange={(event) => {
-            setPin(event.target.value.replace(/\D/g, ''))
+          onValueChange={(next) => {
+            setPin(next.replace(/\D/g, ''))
             setHasError(false)
             setResult(null)
           }}
-          className="h-10 rounded-full"
+          className="w-full flex-1 bg-neutral-100/90 text-neutral-950"
         />
-        <Button type="submit" variant="outline" className="h-10 shrink-0 rounded-full px-5">
+        <GlassButton
+          type="submit"
+          size="lg"
+          material="tinted"
+          className="bg-neutral-950 text-white"
+        >
           Check
-        </Button>
+        </GlassButton>
       </form>
       <p id={messageId} aria-live="polite" className="min-h-5 text-sm">
         {hasError && <span className="text-muted-foreground">Enter a valid 6-digit PIN code.</span>}

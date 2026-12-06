@@ -2,12 +2,13 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Check, Tag } from 'lucide-react'
+import { Check, ShoppingBag, Tag } from 'lucide-react'
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { PinChecker } from '@/components/product/pin-checker'
 import { PriceDisplay } from '@/components/shop/price-display'
 import { StarRating } from '@/components/shop/star-rating'
-import { AddToCartButton } from '@/components/shop/add-to-cart-button'
-import { Button } from '@/components/ui/button'
 import { getBrandName, getProductOffers, getStartingVariant } from '@/lib/catalog'
 import { useCart } from '@/hooks/use-cart'
 import { formatStorage } from '@/lib/format'
@@ -16,13 +17,20 @@ import type { Product } from '@/types/shop'
 
 export function ProductPurchasePanel({ product }: { product: Product }) {
   const router = useRouter()
-  const { addItem } = useCart()
+  const { addItem, openCart } = useCart()
   const [colorName, setColorName] = useState(product.colors[0].name)
   const [variantId, setVariantId] = useState(getStartingVariant(product).id)
 
   const variant = product.variants.find((item) => item.id === variantId) ?? getStartingVariant(product)
   const draft = { slug: product.slug, variantId: variant.id, colorName }
   const offers = getProductOffers(product)
+
+  async function handleAddToCart() {
+    addItem(draft)
+    toast.success(`${product.name} added to cart`, {
+      action: { label: 'View cart', onAction: openCart },
+    })
+  }
 
   function handleBuyNow() {
     addItem(draft)
@@ -102,23 +110,28 @@ export function ProductPurchasePanel({ product }: { product: Product }) {
       </fieldset>
 
       <div className="flex flex-col gap-3">
-        <AddToCartButton
-          draft={draft}
-          itemName={product.name}
-          variant="outline"
+        <GlassActionButton
           size="lg"
-          label="Add to cart"
+          material="tinted"
           disabled={!product.inStock}
-          className="w-full"
-        />
-        <Button
+          className="w-full bg-blue-600 text-white"
+          icon={<ShoppingBag aria-hidden="true" />}
+          pendingLabel="Adding"
+          successLabel="Added"
+          resetAfter={2200}
+          onAction={handleAddToCart}
+        >
+          {product.inStock ? 'Add to cart' : 'Unavailable'}
+        </GlassActionButton>
+        <GlassButton
           size="lg"
-          className="h-11 w-full rounded-full text-sm"
+          material="tinted"
+          className="w-full bg-neutral-950 text-white"
           disabled={!product.inStock}
           onClick={handleBuyNow}
         >
           Buy now
-        </Button>
+        </GlassButton>
       </div>
 
       <ul className="flex flex-col gap-3 border-t border-border pt-6">

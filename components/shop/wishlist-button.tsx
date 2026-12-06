@@ -1,7 +1,7 @@
 'use client'
 
 import { Heart } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { Button } from '@/components/ui/button'
 import { useWishlist } from '@/hooks/use-wishlist'
 import { getProduct } from '@/lib/catalog'
@@ -15,7 +15,7 @@ export function WishlistButton({ slug, className }: { slug: string; className?: 
   function handleClick() {
     toggle(slug)
     if (isSaved) {
-      toast(`${name} removed from wishlist`)
+      toast.info(`${name} removed from wishlist`)
     } else {
       toast.success(`${name} saved to wishlist`)
     }

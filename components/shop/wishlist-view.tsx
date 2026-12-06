@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { ProductCard } from '@/components/shop/product-card'
-import { buttonVariants } from '@/components/ui/button'
 import { useWishlist } from '@/hooks/use-wishlist'
 import { getProduct } from '@/lib/catalog'
 
@@ -18,9 +18,9 @@ export function WishlistView() {
       <div className="flex flex-col items-start gap-4 rounded-3xl border border-dashed border-border p-10">
         <p className="text-lg font-semibold">Your wishlist is empty</p>
         <p className="text-sm text-muted-foreground">Tap the heart on any smartphone to save it here.</p>
-        <Link href="/smartphones" className={buttonVariants({ variant: 'outline', className: 'rounded-full' })}>
-          Browse smartphones
-        </Link>
+        <GlassButton asChild size="md" material="tinted" className="bg-neutral-950 text-white">
+          <Link href="/smartphones">Browse smartphones</Link>
+        </GlassButton>
       </div>
     )
   }

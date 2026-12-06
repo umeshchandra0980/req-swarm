@@ -4,6 +4,7 @@ import { AddToCartButton } from '@/components/shop/add-to-cart-button'
 import { PriceDisplay } from '@/components/shop/price-display'
 import { StarRating } from '@/components/shop/star-rating'
 import { WishlistButton } from '@/components/shop/wishlist-button'
+import { GlassBadge } from '@/components/liquid-glass/glass-badge'
 import { Badge } from '@/components/ui/badge'
 import { getBrandName, getStartingVariant } from '@/lib/catalog'
 import { formatStorage } from '@/lib/format'
@@ -27,11 +28,16 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             className="object-contain p-6 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         </Link>
-        {product.badge && (
-          <Badge variant="secondary" className="absolute top-3 left-3 border border-border bg-background text-foreground">
-            {product.badge}
-          </Badge>
-        )}
+        {product.badge &&
+          (product.badge.length <= 6 ? (
+            <GlassBadge className="absolute top-3 left-3 bg-blue-600 text-white">
+              {product.badge}
+            </GlassBadge>
+          ) : (
+            <Badge variant="secondary" className="absolute top-3 left-3 border border-border bg-background text-foreground">
+              {product.badge}
+            </Badge>
+          ))}
         {!product.inStock && (
           <Badge variant="secondary" className="absolute bottom-3 left-3 bg-foreground text-background">
             Out of stock

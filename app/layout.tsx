@@ -6,7 +6,7 @@ import { CartDrawer } from '@/components/shop/cart-drawer'
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
-import { Toaster } from '@/components/ui/sonner'
+import { GlassToaster } from '@/components/liquid-glass/glass-toast'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
@@ -54,7 +54,7 @@ export default function RootLayout({
         <SiteFooter />
         <MobileBottomNav />
         <CartDrawer />
-        <Toaster position="top-center" />
+        <GlassToaster side="bottom" align="end" title="Shivamani Mobiles" />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -22,7 +22,9 @@ import {
   Plus,
   Star,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import {
   SHOWCASE_BRANDS,
   SPEC_ITEMS,
@@ -43,8 +45,20 @@ type StageMode = 'studio' | 'specs' | 'emi'
 
 const EMI_TENURES = [3, 6, 12, 18] as const
 
+const NARROW_TABS = '(max-width: 420px)'
+const watchNarrowTabs = (onChange: () => void) => {
+  const mq = matchMedia(NARROW_TABS)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion()
+  const isNarrowTabs = useSyncExternalStore(
+    watchNarrowTabs,
+    () => matchMedia(NARROW_TABS).matches,
+    () => false,
+  )
   const { addItem, openCart } = useCart()
 
   const [activeBrand, setActiveBrand] = useState<ShowcaseBrandSlug>('apple')
@@ -175,18 +189,6 @@ export function HeroSection() {
     }
   }
 
-  const handleBrandKeyDown = (event: React.KeyboardEvent, index: number) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      selectBrand(SHOWCASE_BRANDS[(index + 1) % SHOWCASE_BRANDS.length].slug)
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      selectBrand(
-        SHOWCASE_BRANDS[(index - 1 + SHOWCASE_BRANDS.length) % SHOWCASE_BRANDS.length].slug,
-      )
-    }
-  }
-
   const handleAddPairedAccessory = () => {
     if (!pairedAccessory) return
     setIsAutoTour(false)
@@ -199,7 +201,7 @@ export function HeroSection() {
     setBundleAdded(true)
     window.setTimeout(() => setBundleAdded(false), 1500)
     toast.success(`${pairedAccessory.name} added to cart`, {
-      action: { label: 'View cart', onClick: openCart },
+      action: { label: 'View cart', onAction: openCart },
     })
   }
 
@@ -274,47 +276,20 @@ export function HeroSection() {
                   </div>
 
                   {/* Interactive Stage Mode Switcher */}
-                  <div
-                    role="tablist"
+                  <GlassTabs<StageMode>
                     aria-label="Inspect flagship view"
-                    className="inline-flex items-center rounded-full bg-white p-1"
-                  >
-                    {(
-                      [
-                        { id: 'studio', label: 'Studio' },
-                        { id: 'specs', label: 'Specs' },
-                        { id: 'emi', label: 'EMI' },
-                      ] as const
-                    ).map((tab) => {
-                      const isActive = stageMode === tab.id
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActive}
-                          onClick={() => {
-                            setIsAutoTour(false)
-                            setStageMode(tab.id)
-                          }}
-                          className={`relative cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                            isActive
-                              ? 'text-white'
-                              : 'text-neutral-600 hover:text-neutral-950'
-                          }`}
-                        >
-                          {isActive && (
-                            <motion.span
-                              layoutId="hero-stage-mode"
-                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                              className="absolute inset-0 rounded-full bg-neutral-950"
-                            />
-                          )}
-                          <span className="relative z-10">{tab.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
+                    size="sm"
+                    value={stageMode}
+                    onValueChange={(next) => {
+                      setIsAutoTour(false)
+                      setStageMode(next)
+                    }}
+                    options={[
+                      { value: 'studio', label: 'Studio' },
+                      { value: 'specs', label: 'Specs' },
+                      { value: 'emi', label: 'EMI' },
+                    ]}
+                  />
                 </div>
               )}
 
@@ -540,60 +515,37 @@ export function HeroSection() {
           <div className="order-3 flex flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:self-start">
             {/* Brand Tabs + Auto-Tour Toggle */}
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3 border-b border-neutral-200">
-                <div
-                  role="tablist"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <GlassTabs<ShowcaseBrandSlug>
                   aria-label="Select smartphone brand"
-                  className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 [&::-webkit-scrollbar]:hidden"
-                >
-                  {SHOWCASE_BRANDS.map((brand, index) => {
-                    const isActive = brand.slug === activeBrand
-                    return (
-                      <button
-                        key={brand.slug}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => selectBrand(brand.slug)}
-                        onKeyDown={(e) => handleBrandKeyDown(e, index)}
-                        className={`relative shrink-0 cursor-pointer pb-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                          isActive
-                            ? 'text-neutral-950'
-                            : 'text-neutral-500 hover:text-neutral-900'
-                        }`}
-                      >
-                        {brand.name}
-                        {isActive && (
-                          <motion.span
-                            layoutId="hero-brand-underline"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute right-0 bottom-0 left-0 h-0.5 bg-neutral-950"
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
+                  size={isNarrowTabs ? 'sm' : 'md'}
+                  value={activeBrand}
+                  onValueChange={(slug) => selectBrand(slug)}
+                  options={SHOWCASE_BRANDS.map((brand) => ({
+                    value: brand.slug,
+                    label: brand.name,
+                  }))}
+                />
 
-                <button
+                <GlassButton
                   type="button"
+                  size="sm"
+                  material="tinted"
                   onClick={() => setIsAutoTour((prev) => !prev)}
                   aria-pressed={isAutoTour}
                   aria-label={isAutoTour ? 'Pause brand rotation' : 'Play brand rotation'}
-                  className="mb-2 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="bg-neutral-100 text-neutral-700"
+                  icon={
+                    isAutoTour ? (
+                      <Pause aria-hidden="true" />
+                    ) : (
+                      <Play aria-hidden="true" />
+                    )
+                  }
+                  iconPosition="start"
                 >
-                  {isAutoTour ? (
-                    <>
-                      <Pause className="size-3" aria-hidden="true" />
-                      <span>Auto</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="size-3" aria-hidden="true" />
-                      <span>Tour</span>
-                    </>
-                  )}
-                </button>
+                  {isAutoTour ? 'Auto' : 'Tour'}
+                </GlassButton>
               </div>
 
               {/* Two Interactive Models for the Selected Brand */}
@@ -643,23 +595,25 @@ export function HeroSection() {
 
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/smartphones"
-                className="group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 text-sm font-medium text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              <GlassButton
+                asChild
+                size="lg"
+                material="tinted"
+                className="bg-neutral-950 text-white"
+                icon={<ArrowRight aria-hidden="true" />}
+                iconPosition="end"
               >
-                <span>Shop smartphones</span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
+                <Link href="/smartphones">Shop smartphones</Link>
+              </GlassButton>
 
-              <Link
-                href="/offers"
-                className="inline-flex h-11 items-center justify-center rounded-full border border-neutral-300 bg-white px-6 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              <GlassButton
+                asChild
+                size="lg"
+                material="tinted"
+                className="bg-neutral-100 text-neutral-950"
               >
-                View launch offers
-              </Link>
+                <Link href="/offers">View launch offers</Link>
+              </GlassButton>
             </div>
 
             {/* Paired Accessory Quick-Add Strip */}
@@ -685,23 +639,17 @@ export function HeroSection() {
                   </div>
                 </div>
 
-                <button
+                <GlassButton
                   type="button"
+                  size="sm"
+                  material="tinted"
                   onClick={handleAddPairedAccessory}
-                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-white px-3 text-xs font-semibold text-neutral-950 transition-colors hover:bg-neutral-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="bg-white text-neutral-950"
+                  icon={bundleAdded ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                  iconPosition="start"
                 >
-                  {bundleAdded ? (
-                    <>
-                      <Check className="size-3.5" aria-hidden="true" />
-                      <span>Added</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="size-3.5" aria-hidden="true" />
-                      <span>Add</span>
-                    </>
-                  )}
-                </button>
+                  {bundleAdded ? 'Added' : 'Add'}
+                </GlassButton>
               </div>
             )}
           </div>

@@ -1,8 +1,8 @@
 'use client'
 
 import { Copy } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { toast } from '@/components/liquid-glass/glass-toast'
 
 export function CopyCodeButton({ code }: { code: string }) {
   async function handleCopy() {
@@ -10,7 +10,7 @@ export function CopyCodeButton({ code }: { code: string }) {
       await navigator.clipboard.writeText(code)
       toast.success(`Code ${code} copied`)
     } catch {
-      toast(`Your offer code is ${code}`)
+      toast.info(`Your offer code is ${code}`)
     }
   }
 
@@ -19,10 +19,16 @@ export function CopyCodeButton({ code }: { code: string }) {
       <span className="rounded-full border border-dashed border-foreground/40 px-4 py-2 font-mono text-sm tracking-wider">
         {code}
       </span>
-      <Button variant="outline" className="rounded-full" onClick={handleCopy}>
-        <Copy className="size-4" aria-hidden="true" />
+      <GlassButton
+        size="md"
+        material="tinted"
+        className="bg-neutral-950 text-white"
+        icon={<Copy aria-hidden="true" />}
+        iconPosition="start"
+        onClick={handleCopy}
+      >
         Copy code
-      </Button>
+      </GlassButton>
     </div>
   )
 }

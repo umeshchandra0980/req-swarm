@@ -1,102 +1,84 @@
 'use client'
 
-import Image from 'next/image'
-import Link from 'next/link'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Search } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Headphones, Layers, Smartphone } from 'lucide-react'
+import { GlassSearch, type GlassSearchItem, type GlassSearchLayer } from '@/components/liquid-glass/glass-search'
+import { accessories } from '@/data/accessories'
+import { brands } from '@/data/brands'
 import { products } from '@/data/products'
-import { formatPrice } from '@/lib/format'
 import { getBrandName, getStartingVariant } from '@/lib/catalog'
+import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const MAX_SUGGESTIONS = 5
 
 export function SiteSearch({ className, autoFocus = false }: { className?: string; autoFocus?: boolean }) {
   const router = useRouter()
-  const inputId = useId()
-  const listId = useId()
-  const [query, setQuery] = useState('')
-  const [isFocused, setIsFocused] = useState(false)
 
-  const suggestions = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    if (!term) return []
-    return products
-      .filter((product) => `${getBrandName(product.brandSlug)} ${product.name}`.toLowerCase().includes(term))
-      .slice(0, MAX_SUGGESTIONS)
-  }, [query])
+  const layers = useMemo<GlassSearchLayer[]>(
+    () => [
+      {
+        value: 'smartphones',
+        label: 'Phones',
+        icon: <Smartphone aria-hidden="true" />,
+        items: products.map((product) => ({
+          value: product.slug,
+          label: product.name,
+          description: `${getBrandName(product.brandSlug)} · ${formatPrice(getStartingVariant(product).price)}`,
+          keywords: [product.brandSlug, getBrandName(product.brandSlug), product.segment, product.tagline],
+        })),
+      },
+      {
+        value: 'brands',
+        label: 'Brands',
+        icon: <Layers aria-hidden="true" />,
+        items: brands.map((brand) => ({
+          value: brand.slug,
+          label: brand.name,
+          description: brand.tagline,
+          keywords: [brand.slug],
+        })),
+      },
+      {
+        value: 'accessories',
+        label: 'Gear',
+        icon: <Headphones aria-hidden="true" />,
+        items: accessories.map((item) => ({
+          value: item.slug,
+          label: item.name,
+          description: `${item.category} · ${formatPrice(item.price)}`,
+          keywords: [item.category, item.description],
+        })),
+      },
+    ],
+    [],
+  )
 
-  const showSuggestions = isFocused && query.trim().length > 0
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const term = query.trim()
-    setIsFocused(false)
-    router.push(term ? `/smartphones?q=${encodeURIComponent(term)}` : '/smartphones')
+  function handleAction(item: GlassSearchItem, layer: GlassSearchLayer) {
+    if (layer.value === 'smartphones') {
+      router.push(`/product/${item.value}`)
+      return
+    }
+    if (layer.value === 'brands') {
+      router.push(`/brands/${item.value}`)
+      return
+    }
+    router.push('/accessories')
   }
 
   return (
-    <div
-      className={cn('relative w-full', className)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false)
-      }}
-    >
-      <form role="search" onSubmit={handleSubmit} className="relative">
-        <label htmlFor={inputId} className="sr-only">
-          Search smartphones
-        </label>
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          id={inputId}
-          type="search"
-          autoFocus={autoFocus}
-          value={query}
-          autoComplete="off"
-          placeholder="Search iPhone, Galaxy, OnePlus..."
-          aria-controls={listId}
-          aria-expanded={showSuggestions}
-          onFocus={() => setIsFocused(true)}
-          onChange={(event) => setQuery(event.target.value)}
-          className="h-10 rounded-full border-border bg-secondary pl-9 focus-visible:bg-background"
-        />
-      </form>
-
-      {showSuggestions && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
-          {suggestions.length > 0 ? (
-            <ul id={listId} aria-label="Search suggestions" className="divide-y divide-border">
-              {suggestions.map((product) => (
-                <li key={product.slug}>
-                  <Link
-                    href={`/product/${product.slug}`}
-                    onClick={() => setIsFocused(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary"
-                  >
-                    <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
-                      <Image src={product.image} alt="" fill sizes="40px" className="object-contain p-1" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{product.name}</span>
-                      <span className="block text-xs text-muted-foreground">{getBrandName(product.brandSlug)}</span>
-                    </span>
-                    <span className="text-sm font-medium">{formatPrice(getStartingVariant(product).price)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p id={listId} className="px-3 py-4 text-sm text-muted-foreground">
-              No matching smartphones. Press enter to browse the full catalogue.
-            </p>
-          )}
-        </div>
-      )}
+    <div className={cn('relative z-50 w-full', className)}>
+      <GlassSearch
+        label="Search smartphones, brands and accessories"
+        placeholder="Search iPhone, Galaxy, OnePlus..."
+        tint={0.78}
+        tempo="quick"
+        arrive={autoFocus}
+        layers={layers}
+        limit={6}
+        empty="No matching items found."
+        onAction={handleAction}
+        className="w-full"
+      />
     </div>
   )
 }

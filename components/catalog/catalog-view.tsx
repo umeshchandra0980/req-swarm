@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { CatalogFiltersPanel } from '@/components/catalog/catalog-filters'
 import { ProductCard } from '@/components/shop/product-card'
 import { Button } from '@/components/ui/button'
@@ -102,28 +104,24 @@ export function CatalogView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            className="rounded-full lg:hidden"
+          <GlassButton
+            size="lg"
+            material="tinted"
+            className="bg-neutral-100 text-neutral-950 lg:hidden"
+            icon={<SlidersHorizontal aria-hidden="true" />}
+            iconPosition="start"
             onClick={() => setIsMobileFiltersOpen(true)}
           >
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
             Filters{activeCount > 0 ? ` (${activeCount})` : ''}
-          </Button>
-          <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-            <span className="shrink-0">Sort by</span>
-            <select
-              value={filters.sort}
-              onChange={(event) => updateFilters({ sort: event.target.value as SortOption })}
-              className="h-9 max-w-full min-w-0 cursor-pointer rounded-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          </GlassButton>
+          <GlassSelect
+            label={<span className="sr-only">Sort by</span>}
+            tempo="quick"
+            value={filters.sort}
+            onValueChange={(value) => value && updateFilters({ sort: value as SortOption })}
+            options={sortOptions}
+            className="w-52"
+          />
         </div>
       </div>
 
@@ -145,9 +143,14 @@ export function CatalogView({
             <div className="flex flex-col items-start gap-4 rounded-3xl border border-dashed border-border p-10">
               <p className="text-lg font-semibold">No smartphones match these filters</p>
               <p className="text-sm text-muted-foreground">Try removing a filter or browse all smartphones.</p>
-              <Button variant="outline" className="rounded-full" onClick={resetFilters}>
+              <GlassButton
+                size="md"
+                material="tinted"
+                className="bg-neutral-100 text-neutral-950"
+                onClick={resetFilters}
+              >
                 Clear all filters
-              </Button>
+              </GlassButton>
             </div>
           )}
         </div>

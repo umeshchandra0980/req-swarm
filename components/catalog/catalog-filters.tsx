@@ -1,3 +1,4 @@
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { brands } from '@/data/brands'
 import { availableRams, availableStorages, priceRanges, segmentLabels, type CatalogFilters } from '@/lib/catalog'
 import { formatStorage } from '@/lib/format'
@@ -80,15 +81,17 @@ export function CatalogFiltersPanel({
   return (
     <div className="flex flex-col gap-8">
       <FilterGroup title="Category">
-        <div className="flex flex-wrap gap-2">
-          {segments.map((segment) => (
-            <ChipButton
-              key={segment}
-              label={segment === 'all' ? 'All' : segmentLabels[segment]}
-              active={filters.segment === segment}
-              onToggle={() => onChange({ segment })}
-            />
-          ))}
+        <div className="overflow-x-auto pb-1">
+          <GlassTabs<ProductSegment | 'all'>
+            aria-label="Category"
+            size="sm"
+            value={filters.segment}
+            onValueChange={(segment) => onChange({ segment })}
+            options={segments.map((segment) => ({
+              value: segment,
+              label: segment === 'all' ? 'All' : segmentLabels[segment],
+            }))}
+          />
         </div>
       </FilterGroup>
 

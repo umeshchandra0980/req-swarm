@@ -3,6 +3,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Minus, Plus, X } from 'lucide-react'
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupText,
+} from '@/components/liquid-glass/glass-button-group'
 import { Button } from '@/components/ui/button'
 import { useCart, type CartLine } from '@/hooks/use-cart'
 import { formatPrice } from '@/lib/format'
@@ -47,31 +52,29 @@ export function CartLineItem({ line, compact = false }: CartLineItemProps) {
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3">
-          <div className="flex items-center rounded-full border border-border" role="group" aria-label="Quantity">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="rounded-full"
+          <GlassButtonGroup
+            size="sm"
+            aria-label="Quantity"
+            className="bg-neutral-100 text-neutral-950"
+          >
+            <GlassButtonGroupItem
               disabled={!canDecrease}
               aria-label="Decrease quantity"
               onClick={() => setQuantity(item.lineId, item.quantity - 1)}
             >
-              <Minus className="size-3.5" />
-            </Button>
-            <span className="w-8 text-center text-sm font-medium tabular-nums" aria-live="polite">
+              <Minus aria-hidden="true" />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupText className="w-8 !px-0 tabular-nums" aria-live="polite">
               {item.quantity}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="rounded-full"
+            </GlassButtonGroupText>
+            <GlassButtonGroupItem
               disabled={!canIncrease}
               aria-label="Increase quantity"
               onClick={() => setQuantity(item.lineId, item.quantity + 1)}
             >
-              <Plus className="size-3.5" />
-            </Button>
-          </div>
+              <Plus aria-hidden="true" />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
           <p className="text-sm font-semibold tabular-nums">{formatPrice(lineTotal)}</p>
         </div>
       </div>

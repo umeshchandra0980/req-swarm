@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Heart, ShoppingBag } from 'lucide-react'
-import { toast } from 'sonner'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { useCart } from '@/hooks/use-cart'
 import { useWishlist } from '@/hooks/use-wishlist'
 import { discountPercent, formatPrice, formatStorage } from '@/lib/format'
@@ -48,7 +50,7 @@ export function HeroConfigurator({
     setJustAdded(true)
     window.setTimeout(() => setJustAdded(false), 1600)
     toast.success(`${product.name} (${formatStorage(selectedVariant.storage)}) added to cart`, {
-      action: { label: 'View cart', onClick: openCart },
+      action: { label: 'View cart', onAction: openCart },
     })
   }
 
@@ -56,14 +58,14 @@ export function HeroConfigurator({
     onInteract?.()
     toggle(product.slug)
     if (isSaved) {
-      toast(`${product.name} removed from wishlist`)
+      toast.info(`${product.name} removed from wishlist`)
     } else {
       toast.success(`${product.name} saved to wishlist`)
     }
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white p-3.5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] sm:p-4">
+    <GlassCard live blur={5} tint={0.86} className="flex flex-col gap-3 rounded-2xl p-3.5 sm:p-4">
       {/* Top Row: Storage & Finish Selectors */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Storage Capacity */}
@@ -166,40 +168,35 @@ export function HeroConfigurator({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <GlassButton
             type="button"
+            size="md"
+            material="tinted"
             onClick={handleToggleWishlist}
             aria-pressed={isSaved}
             aria-label={isSaved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          >
-            <Heart
-              className={`size-4 transition-colors ${
-                isSaved ? 'fill-rose-500 text-rose-500' : 'text-neutral-600'
-              }`}
-              aria-hidden="true"
-            />
-          </button>
+            className="w-10 !px-0 bg-neutral-100 text-neutral-900"
+            icon={
+              <Heart
+                className={isSaved ? 'fill-rose-500 text-rose-500' : 'text-neutral-700'}
+                aria-hidden="true"
+              />
+            }
+          />
 
-          <button
+          <GlassButton
             type="button"
+            size="md"
+            material="tinted"
             onClick={handleAddToBag}
-            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 text-xs font-semibold text-white transition-colors hover:bg-blue-600 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+            className="bg-neutral-950 text-white"
+            icon={justAdded ? <Check aria-hidden="true" /> : <ShoppingBag aria-hidden="true" />}
+            iconPosition="start"
           >
-            {justAdded ? (
-              <>
-                <Check className="size-4" aria-hidden="true" />
-                <span>Added to bag</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="size-4" aria-hidden="true" />
-                <span>Add to bag</span>
-              </>
-            )}
-          </button>
+            {justAdded ? 'Added to bag' : 'Add to bag'}
+          </GlassButton>
         </div>
       </div>
-    </div>
+    </GlassCard>
   )
 }

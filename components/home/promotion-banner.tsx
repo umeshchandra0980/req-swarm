@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, MotionConfig, useScroll, useTransform } from 'framer-motion'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 
 const COUNTDOWN_DURATION_MS = 2_592_000_000 // 30 days
 // 2026-08-01 00:45 UTC-06:00
@@ -171,13 +172,15 @@ export function PromotionBanner() {
             </div>
 
             {/* CTA Button */}
-            <div className="mt-3 md:mt-6">
-              <Link
-                href="/offers"
-                className="inline-flex items-center justify-center rounded-full bg-black px-7 py-2.5 text-sm font-medium text-white transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:px-9 md:py-3"
+            <div className="relative z-30 mt-3 md:mt-6">
+              <GlassButton
+                asChild
+                size="lg"
+                material="tinted"
+                className="bg-neutral-950 text-white"
               >
-                Shop Offers
-              </Link>
+                <Link href="/offers">Shop Offers</Link>
+              </GlassButton>
             </div>
           </motion.div>
         </div>

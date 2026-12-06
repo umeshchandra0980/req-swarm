@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import { motion, MotionConfig } from 'framer-motion'
 import { Check, Search, ShoppingBag } from 'lucide-react'
-import { toast } from 'sonner'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import {
   Sheet,
   SheetContent,
@@ -216,7 +218,7 @@ export function FeaturedCasesSection() {
     setModalAdded(true)
     window.setTimeout(() => setModalAdded(false), 1500)
     toast.success(`${quickViewProduct.title} (${modalModel}) added to cart`, {
-      action: { label: 'View cart', onClick: openCart },
+      action: { label: 'View cart', onAction: openCart },
     })
   }
 
@@ -272,38 +274,17 @@ export function FeaturedCasesSection() {
             </h2>
 
             {/* Collection Switcher Pills */}
-            <div
-              role="tablist"
-              aria-label="Featured case collections"
-              className="mt-4 flex flex-wrap items-center justify-center gap-2.5"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'best-selling'}
-                onClick={() => setActiveTab('best-selling')}
-                className={`cursor-pointer rounded-full px-4 py-2 text-[11px] font-semibold tracking-[0.04em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111] sm:px-5 sm:text-xs ${
-                  activeTab === 'best-selling'
-                    ? 'bg-[#0a0a0a] text-white'
-                    : 'bg-[#f1f1f2] text-[#111] hover:bg-[#e5e5e7]'
-                }`}
-              >
-                BEST SELLING PRODUCTS
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'new-arrivals'}
-                onClick={() => setActiveTab('new-arrivals')}
-                className={`cursor-pointer rounded-full px-4 py-2 text-[11px] font-semibold tracking-[0.04em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111] sm:px-5 sm:text-xs ${
-                  activeTab === 'new-arrivals'
-                    ? 'bg-[#0a0a0a] text-white'
-                    : 'bg-[#f1f1f2] text-[#111] hover:bg-[#e5e5e7]'
-                }`}
-              >
-                NEW ARRIVALS
-              </button>
+            <div className="mt-4 flex justify-center">
+              <GlassTabs<CollectionTab>
+                aria-label="Featured case collections"
+                size="md"
+                value={activeTab}
+                onValueChange={setActiveTab}
+                options={[
+                  { value: 'best-selling', label: 'Best Selling' },
+                  { value: 'new-arrivals', label: 'New Arrivals' },
+                ]}
+              />
             </div>
           </div>
 
@@ -446,25 +427,19 @@ export function FeaturedCasesSection() {
 
                 {/* Add to Cart Button */}
                 <div className="mt-auto pt-2">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="lg"
+                    material="tinted"
                     onClick={handleModalAddToCart}
-                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-6 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111]"
+                    className="w-full bg-[#0a0a0a] text-white"
+                    icon={modalAdded ? <Check aria-hidden="true" /> : <ShoppingBag aria-hidden="true" />}
+                    iconPosition="start"
                   >
-                    {modalAdded ? (
-                      <>
-                        <Check className="size-4" aria-hidden="true" />
-                        <span>Added to bag</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="size-4" aria-hidden="true" />
-                        <span>
-                          Add to bag · {formatCasePrice(quickViewProduct.price)}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                    {modalAdded
+                      ? 'Added to bag'
+                      : `Add to bag · ${formatCasePrice(quickViewProduct.price)}`}
+                  </GlassButton>
                 </div>
               </div>
             )}

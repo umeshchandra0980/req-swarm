@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { ShoppingBag } from 'lucide-react'
-import { toast } from 'sonner'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassSlideToConfirm } from '@/components/liquid-glass/glass-slide-to-confirm'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { CartLineItem } from '@/components/shop/cart-line-item'
 import { CartSummary } from '@/components/shop/cart-summary'
-import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCart } from '@/hooks/use-cart'
 
@@ -13,7 +14,7 @@ export function CartDrawer() {
   const { lines, itemCount, subtotal, totalMrp, isOpen, setOpen, closeCart } = useCart()
 
   function handleCheckout() {
-    toast('Checkout is not part of this prototype', {
+    toast.info('Checkout is not part of this prototype', {
       description: 'Your cart is kept while you keep exploring.',
     })
   }
@@ -32,13 +33,16 @@ export function CartDrawer() {
               <ShoppingBag className="size-6 text-muted-foreground" aria-hidden="true" />
             </span>
             <p className="text-sm text-muted-foreground">Your cart is empty. Find a smartphone you love.</p>
-            <Link
-              href="/smartphones"
-              onClick={closeCart}
-              className={buttonVariants({ variant: 'outline', className: 'rounded-full' })}
+            <GlassButton
+              asChild
+              size="md"
+              material="tinted"
+              className="bg-neutral-950 text-white"
             >
-              Browse smartphones
-            </Link>
+              <Link href="/smartphones" onClick={closeCart}>
+                Browse smartphones
+              </Link>
+            </GlassButton>
           </div>
         ) : (
           <>
@@ -49,16 +53,26 @@ export function CartDrawer() {
             </ul>
             <SheetFooter className="border-t border-border bg-background">
               <CartSummary subtotal={subtotal} totalMrp={totalMrp} />
-              <Button className="h-11 w-full rounded-full" onClick={handleCheckout}>
-                Checkout
-              </Button>
-              <Link
-                href="/cart"
-                onClick={closeCart}
-                className={buttonVariants({ variant: 'ghost', className: 'w-full rounded-full' })}
+              <GlassSlideToConfirm
+                size="md"
+                fillClassName="bg-blue-600 text-white"
+                pendingLabel="Checking out"
+                successLabel="Ready"
+                resetAfter={2400}
+                onConfirm={handleCheckout}
               >
-                View full cart
-              </Link>
+                Slide to checkout
+              </GlassSlideToConfirm>
+              <GlassButton
+                asChild
+                size="lg"
+                material="tinted"
+                className="w-full bg-neutral-100 text-neutral-950"
+              >
+                <Link href="/cart" onClick={closeCart}>
+                  View full cart
+                </Link>
+              </GlassButton>
             </SheetFooter>
           </>
         )}

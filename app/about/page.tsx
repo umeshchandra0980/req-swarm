@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { PageHeader } from '@/components/layout/page-header'
-import { buttonVariants } from '@/components/ui/button'
 import { siteInfo } from '@/data/navigation'
 
 export const metadata: Metadata = {
@@ -83,9 +83,9 @@ export default function AboutPage() {
             <p className="text-sm text-muted-foreground">{siteInfo.address}</p>
             <p className="text-sm text-muted-foreground">{siteInfo.hours}</p>
           </div>
-          <Link href="/contact" className={buttonVariants({ size: 'lg', className: 'h-11 w-fit rounded-full px-6' })}>
-            Contact the team
-          </Link>
+          <GlassButton asChild size="lg" material="tinted" className="w-fit bg-neutral-950 text-white">
+            <Link href="/contact">Contact the team</Link>
+          </GlassButton>
         </div>
       </section>
     </>

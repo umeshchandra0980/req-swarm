@@ -2,10 +2,10 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { AddToCartButton } from '@/components/shop/add-to-cart-button'
 import { PriceDisplay } from '@/components/shop/price-display'
 import { StarRating } from '@/components/shop/star-rating'
-import { cn } from '@/lib/utils'
 import type { Accessory, AccessoryCategory } from '@/types/shop'
 
 const categories: ('All' | AccessoryCategory)[] = ['All', 'Cases', 'Charging', 'Audio', 'Power']
@@ -16,23 +16,14 @@ export function AccessoryGrid({ items }: { items: Accessory[] }) {
 
   return (
     <div className="flex flex-col gap-10">
-      <div role="group" aria-label="Filter accessories by category" className="flex flex-wrap gap-2">
-        {categories.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={category === option}
-            onClick={() => setCategory(option)}
-            className={cn(
-              'rounded-full border px-4 py-2 text-sm transition-colors',
-              category === option
-                ? 'border-foreground bg-foreground text-background'
-                : 'border-border hover:border-foreground/40',
-            )}
-          >
-            {option}
-          </button>
-        ))}
+      <div className="overflow-x-auto pb-1">
+        <GlassTabs<(typeof categories)[number]>
+          aria-label="Filter accessories by category"
+          size="md"
+          value={category}
+          onValueChange={setCategory}
+          options={categories.map((option) => ({ value: option, label: option }))}
+        />
       </div>
 
       <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">

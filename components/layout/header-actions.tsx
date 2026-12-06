@@ -2,7 +2,12 @@
 
 import Link from 'next/link'
 import { Heart, Search, ShoppingBag, X } from 'lucide-react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from '@/components/liquid-glass/glass-button-group'
 import { useCart } from '@/hooks/use-cart'
 import { useWishlist } from '@/hooks/use-wishlist'
 
@@ -11,7 +16,7 @@ function CountBadge({ count }: { count: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] leading-none font-semibold text-white"
+      className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] leading-none font-semibold text-white"
     >
       {count}
     </span>
@@ -31,49 +36,42 @@ export function HeaderActions({
   const { count: wishlistCount } = useWishlist()
 
   return (
-    <div className="flex items-center gap-0.5 sm:gap-1">
+    <div className="flex items-center gap-2">
       {onToggleSearch && (
-        <Button
+        <GlassButton
           type="button"
-          variant="ghost"
-          size="icon"
+          size="md"
+          material="tinted"
           aria-expanded={isSearchOpen}
           aria-label={isSearchOpen ? 'Close search' : 'Search smartphones and cases'}
           onClick={onToggleSearch}
-          className="cursor-pointer rounded-full text-neutral-800 hover:bg-neutral-100 hover:text-neutral-950"
-        >
-          {isSearchOpen ? (
-            <X className="size-5" aria-hidden="true" />
-          ) : (
-            <Search className="size-5" aria-hidden="true" />
-          )}
-        </Button>
+          className="w-10 !px-0 bg-neutral-100/90 text-neutral-900"
+          icon={isSearchOpen ? <X aria-hidden="true" /> : <Search aria-hidden="true" />}
+        />
       )}
 
-      <Link
-        href="/wishlist"
-        aria-label={`Wishlist, ${wishlistCount} saved`}
-        className={buttonVariants({
-          variant: 'ghost',
-          size: 'icon',
-          className:
-            'relative rounded-full text-neutral-800 hover:bg-neutral-100 hover:text-neutral-950',
-        })}
+      <GlassButtonGroup
+        size="md"
+        aria-label="Wishlist and cart"
+        className="bg-neutral-100/90 text-neutral-900"
       >
-        <Heart className="size-5" />
-        <CountBadge count={wishlistCount} />
-      </Link>
+        <GlassButtonGroupItem asChild>
+          <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} saved`}>
+            <Heart aria-hidden="true" />
+            <CountBadge count={wishlistCount} />
+          </Link>
+        </GlassButtonGroupItem>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        className="relative cursor-pointer rounded-full text-neutral-800 hover:bg-neutral-100 hover:text-neutral-950"
-        aria-label={`Open cart, ${itemCount} items`}
-        onClick={openCart}
-      >
-        <ShoppingBag className="size-5" />
-        <CountBadge count={itemCount} />
-      </Button>
+        <GlassButtonGroupSeparator />
+
+        <GlassButtonGroupItem
+          aria-label={`Open cart, ${itemCount} items`}
+          onClick={openCart}
+        >
+          <ShoppingBag aria-hidden="true" />
+          <CountBadge count={itemCount} />
+        </GlassButtonGroupItem>
+      </GlassButtonGroup>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { ShoppingBag } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { Button } from '@/components/ui/button'
 import { useCart, type CartDraft } from '@/hooks/use-cart'
 import { cn } from '@/lib/utils'
@@ -33,7 +33,7 @@ export function AddToCartButton({
     addItem(draft)
     onAdded?.()
     toast.success(`${itemName} added to cart`, {
-      action: { label: 'View cart', onClick: openCart },
+      action: { label: 'View cart', onAction: openCart },
     })
   }
 

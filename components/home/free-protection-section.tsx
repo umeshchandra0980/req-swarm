@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import { motion, MotionConfig } from 'framer-motion'
 import { ArrowUpRight, Check, ShieldCheck, ShoppingBag, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import {
   Sheet,
   SheetContent,
@@ -218,7 +219,7 @@ export function FreeProtectionSection() {
     setAddedFeedback(true)
     window.setTimeout(() => setAddedFeedback(false), 1500)
     toast.success(`${drawerProduct.title} + Free Screen Protector added`, {
-      action: { label: 'View cart', onClick: openCart },
+      action: { label: 'View cart', onAction: openCart },
     })
   }
 
@@ -343,17 +344,20 @@ export function FreeProtectionSection() {
               </div>
 
               {/* Bottom CTA */}
-              <button
+              <GlassButton
                 type="button"
+                size="md"
+                tint={0.28}
                 onClick={() => {
                   const defaultOffer = offerProducts[2] ?? offerProducts[0]
                   if (defaultOffer) openClaimDrawer(defaultOffer)
                 }}
-                className="relative z-10 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-semibold text-neutral-950 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="relative z-10 w-full text-white"
+                icon={<ShieldCheck aria-hidden="true" />}
+                iconPosition="start"
               >
-                <ShieldCheck className="size-4 text-blue-600" aria-hidden="true" />
-                <span>Claim Offer Bundle</span>
-              </button>
+                Claim Offer Bundle
+              </GlassButton>
             </div>
           </div>
         </div>
@@ -474,26 +478,19 @@ export function FreeProtectionSection() {
                 </div>
 
                 <div className="mt-auto pt-2">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="lg"
+                    material="tinted"
                     onClick={handleConfirmBundle}
-                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-6 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111]"
+                    className="w-full bg-[#0a0a0a] text-white"
+                    icon={addedFeedback ? <Check aria-hidden="true" /> : <ShoppingBag aria-hidden="true" />}
+                    iconPosition="start"
                   >
-                    {addedFeedback ? (
-                      <>
-                        <Check className="size-4" aria-hidden="true" />
-                        <span>Bundle Added</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="size-4" aria-hidden="true" />
-                        <span>
-                          Add Case + Free Guard ·{' '}
-                          {formatRupees(drawerProduct.price)}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                    {addedFeedback
+                      ? 'Bundle Added'
+                      : `Add Case + Free Guard · ${formatRupees(drawerProduct.price)}`}
+                  </GlassButton>
                 </div>
               </div>
             )}

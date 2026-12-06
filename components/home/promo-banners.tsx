@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/button'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
 import { offers } from '@/data/offers'
 
 export function PromoBanners() {
@@ -18,13 +19,22 @@ export function PromoBanners() {
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-[center_60%]"
           />
-          <div className="relative mt-auto m-4 flex max-w-xs flex-col gap-3 rounded-2xl bg-background p-5 shadow-sm sm:m-6 sm:p-6">
+          <GlassCard
+            blur={5}
+            tint={0.82}
+            className="relative mt-auto m-4 flex max-w-xs flex-col gap-3 rounded-2xl p-5 sm:m-6 sm:p-6"
+          >
             <h2 className="text-xl font-semibold tracking-tight">{tradeIn.title}</h2>
-            <p className="text-sm text-muted-foreground text-pretty">{tradeIn.description}</p>
-            <Link href="/offers" className={buttonVariants({ size: 'lg', className: 'mt-1 h-10 w-fit rounded-full px-5' })}>
-              Check trade-in
-            </Link>
-          </div>
+            <p className="text-sm text-neutral-700 text-pretty">{tradeIn.description}</p>
+            <GlassButton
+              asChild
+              size="lg"
+              material="tinted"
+              className="mt-1 w-fit bg-neutral-950 text-white"
+            >
+              <Link href="/offers">Check trade-in</Link>
+            </GlassButton>
+          </GlassCard>
         </article>
       )}
       {audio?.image && (
@@ -36,16 +46,17 @@ export function PromoBanners() {
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-[center_40%]"
           />
-          <div className="relative mt-auto m-4 flex max-w-xs flex-col gap-3 rounded-2xl bg-background p-5 shadow-sm sm:m-6 sm:p-6">
+          <GlassCard
+            blur={5}
+            tint={0.82}
+            className="relative mt-auto m-4 flex max-w-xs flex-col gap-3 rounded-2xl p-5 sm:m-6 sm:p-6"
+          >
             <h2 className="text-xl font-semibold tracking-tight">{audio.title}</h2>
-            <p className="text-sm text-muted-foreground text-pretty">{audio.description}</p>
-            <Link
-              href="/accessories"
-              className={buttonVariants({ variant: 'outline', size: 'lg', className: 'mt-1 h-10 w-fit rounded-full px-5' })}
-            >
-              Shop audio
-            </Link>
-          </div>
+            <p className="text-sm text-neutral-700 text-pretty">{audio.description}</p>
+            <GlassButton asChild size="lg" tint={0.45} className="mt-1 w-fit">
+              <Link href="/accessories">Shop audio</Link>
+            </GlassButton>
+          </GlassCard>
         </article>
       )}
     </section>
