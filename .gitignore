@@ -18,6 +18,14 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+
+# python / backend
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+backend/*.db
+dev.log
 
 # vercel
 .vercel
