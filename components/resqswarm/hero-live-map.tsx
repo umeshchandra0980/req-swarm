@@ -3,31 +3,15 @@
 import React, { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-
-export interface HeroCityPin {
-  id: string
-  name: string
-  state: string
-  lat: number
-  lng: number
-  tag: string
-  color: string
-}
-
-export const HERO_CITIES: HeroCityPin[] = [
-  { id: 'HYD', name: 'Hyderabad', state: 'Telangana', lat: 17.385, lng: 78.4867, tag: 'Live City Intel', color: '#1E40AF' },
-  { id: 'VJA', name: 'Godavari Delta', state: 'Andhra Pradesh', lat: 16.5449, lng: 81.65, tag: 'Flood Sim Hub', color: '#D97706' },
-  { id: 'MAA', name: 'Chennai', state: 'Tamil Nadu', lat: 13.0827, lng: 80.2707, tag: 'Coastal Watch', color: '#047857' },
-  { id: 'BOM', name: 'Mumbai', state: 'Maharashtra', lat: 19.076, lng: 72.8777, tag: 'Monsoon Monitor', color: '#1E40AF' },
-  { id: 'VTZ', name: 'Visakhapatnam', state: 'Andhra Pradesh', lat: 17.6868, lng: 83.2185, tag: 'Cyclone Corridor', color: '#DC2626' },
-]
+import type { HeroCityPin } from '@/types/resqswarm'
 
 interface HeroLiveMapProps {
+  cities: HeroCityPin[]
   selected: HeroCityPin
   onSelect: (city: HeroCityPin) => void
 }
 
-export default function HeroLiveMap({ selected, onSelect }: HeroLiveMapProps) {
+export default function HeroLiveMap({ cities, selected, onSelect }: HeroLiveMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.LayerGroup | null>(null)
@@ -63,8 +47,8 @@ export default function HeroLiveMap({ selected, onSelect }: HeroLiveMapProps) {
     map.flyTo([selected.lat, selected.lng], 6, { duration: 0.75 })
 
     // Draw subtle corridor arcs between Hyderabad & coastal hubs
-    const hyd = HERO_CITIES[0]
-    for (const c of HERO_CITIES.slice(1)) {
+    const hyd = cities[0]
+    for (const c of cities.slice(1)) {
       L.polyline(
         [
           [hyd.lat, hyd.lng],
@@ -79,7 +63,7 @@ export default function HeroLiveMap({ selected, onSelect }: HeroLiveMapProps) {
       ).addTo(group)
     }
 
-    for (const c of HERO_CITIES) {
+    for (const c of cities) {
       const isSel = c.id === selected.id
       if (isSel) {
         L.circle([c.lat, c.lng], {
@@ -106,7 +90,7 @@ export default function HeroLiveMap({ selected, onSelect }: HeroLiveMapProps) {
       marker.on('click', () => onSelect(c))
       marker.addTo(group)
     }
-  }, [selected, onSelect])
+  }, [cities, selected, onSelect])
 
   return (
     <div className="relative h-[320px] w-full rounded-xl overflow-hidden border border-slate-200 resq-light-map">

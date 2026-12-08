@@ -6,8 +6,15 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { API_BASE, resqApi } from '@/lib/resqswarm-api'
-import type { OperationalState } from '@/types/resqswarm'
-import { HERO_CITIES, type HeroCityPin } from './hero-live-map'
+import type { HeroCityPin, OperationalState } from '@/types/resqswarm'
+
+const HERO_CITIES: HeroCityPin[] = [
+  { id: 'HYD', name: 'Hyderabad', state: 'Telangana', lat: 17.385, lng: 78.4867, tag: 'Live City Intel', color: '#1E40AF' },
+  { id: 'VJA', name: 'Godavari Delta', state: 'Andhra Pradesh', lat: 16.5449, lng: 81.65, tag: 'Flood Sim Hub', color: '#D97706' },
+  { id: 'MAA', name: 'Chennai', state: 'Tamil Nadu', lat: 13.0827, lng: 80.2707, tag: 'Coastal Watch', color: '#047857' },
+  { id: 'BOM', name: 'Mumbai', state: 'Maharashtra', lat: 19.076, lng: 72.8777, tag: 'Monsoon Monitor', color: '#1E40AF' },
+  { id: 'VTZ', name: 'Visakhapatnam', state: 'Andhra Pradesh', lat: 17.6868, lng: 83.2185, tag: 'Cyclone Corridor', color: '#DC2626' },
+]
 import {
   Activity,
   ArrowRight,
@@ -331,7 +338,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <HeroLiveMap selected={selectedCity} onSelect={setSelectedCity} />
+            <HeroLiveMap cities={HERO_CITIES} selected={selectedCity} onSelect={setSelectedCity} />
 
             {/* Live Open-Meteo Telemetry Strip */}
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">

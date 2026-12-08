@@ -182,6 +182,16 @@ export interface OperationalState {
 
 export type DisruptionType = 'ROAD_BLOCKED' | 'WEATHER_SURGE' | 'VEHICLE_BREAKDOWN' | 'SUPPLY_DEPLETION'
 
+export interface HeroCityPin {
+  id: string
+  name: string
+  state: string
+  lat: number
+  lng: number
+  tag: string
+  color: string
+}
+
 export interface CitySearchResult {
   display_name: string
   city: string
