@@ -29,6 +29,7 @@ dev.log
 
 # vercel
 .vercel
+backend/.vercel
 
 # typescript
 *.tsbuildinfo

@@ -60,6 +60,11 @@ export function CitySearchView() {
     setError(null)
     try {
       const bundle = await resqApi.analyzeCity({ city, state, country })
+      try {
+        sessionStorage.setItem(`resqswarm_city_${bundle.slug}`, JSON.stringify(bundle))
+      } catch {
+        // ignore
+      }
       const entry = { city: bundle.city, state: bundle.state, country: bundle.country, slug: bundle.slug }
       const nextRecent = [entry, ...recent.filter((r) => r.slug !== entry.slug)].slice(0, 5)
       setRecent(nextRecent)

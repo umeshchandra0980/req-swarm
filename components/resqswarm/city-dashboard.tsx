@@ -35,6 +35,18 @@ export function CityDashboard({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null)
 
   const load = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      try {
+        const cached = sessionStorage.getItem(`resqswarm_city_${slug}`)
+        if (cached) {
+          setBundle(JSON.parse(cached))
+          setLoading(false)
+          return
+        }
+      } catch {
+        // ignore
+      }
+    }
     setLoading(true)
     setError(null)
     try {
@@ -43,6 +55,11 @@ export function CityDashboard({ slug }: { slug: string }) {
           ? await resqApi.analyzeCity({ city: bundle.city, state: bundle.state, country: bundle.country })
           : await resqApi.getCityReport(slug)
       setBundle(data)
+      try {
+        sessionStorage.setItem(`resqswarm_city_${slug}`, JSON.stringify(data))
+      } catch {
+        // ignore
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load city intelligence')
     } finally {
