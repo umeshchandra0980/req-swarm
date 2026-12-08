@@ -1,7 +1,7 @@
 import type { CityIntelligenceBundle, CitySearchResult, DisruptionType, OperationalState } from '@/types/resqswarm'
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
-export const WS_BASE = API_BASE.replace(/^http/, 'ws')
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || ''
+export const WS_BASE = API_BASE ? API_BASE.replace(/^http/, 'ws') : ''
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

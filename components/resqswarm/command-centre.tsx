@@ -65,6 +65,7 @@ export function CommandCentre() {
   }, [fetchInitial])
 
   useEffect(() => {
+    if (!WS_BASE) return
     let timer: ReturnType<typeof setTimeout> | null = null
     let closed = false
 
