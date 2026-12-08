@@ -11,14 +11,17 @@ import {
   CheckCircle2,
   CloudRain,
   Cpu,
+  Download,
   Droplets,
   Info,
   Loader2,
+  PhoneCall,
   RefreshCw,
   ShieldAlert,
   Thermometer,
   Wind,
 } from 'lucide-react'
+import { toast } from 'sonner'
 
 const CityMap = dynamic(() => import('./city-map'), {
   ssr: false,
@@ -33,6 +36,58 @@ export function CityDashboard({ slug }: { slug: string }) {
   const [bundle, setBundle] = useState<CityIntelligenceBundle | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`resqswarm_prep_${slug}`)
+      if (saved) setCheckedItems(JSON.parse(saved))
+    } catch {
+      // ignore
+    }
+  }, [slug])
+
+  const togglePrepItem = (key: string) => {
+    setCheckedItems((prev) => {
+      const next = { ...prev, [key]: !prev[key] }
+      try {
+        localStorage.setItem(`resqswarm_prep_${slug}`, JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }
+
+  const downloadBriefing = () => {
+    if (!bundle) return
+    const rep = bundle.intelligence_report
+    const md = [
+      `# ${rep.title}`,
+      `Generated: ${bundle.analyzed_at} | Provider: ${rep.ai_provider}`,
+      `Coordinates: ${bundle.lat}, ${bundle.lng}`,
+      '',
+      '## Current Environmental Conditions',
+      rep.current_environmental_conditions,
+      '',
+      '## Official Warnings',
+      rep.officially_reported_warnings,
+      '',
+      '## Hazard Risk Matrix',
+      ...bundle.risk_assessments.map((r) => `- **${r.hazard_type}** [${r.risk_category}]: ${r.evidence}`),
+      '',
+      '## Preparedness Recommendations',
+      ...rep.preparedness_recommendations.map((p) => `- ${p}`),
+    ].join('\n')
+    const blob = new Blob([md], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${bundle.slug}-intelligence-brief.md`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Downloaded ${bundle.city} intelligence brief`)
+  }
 
   const load = async (forceRefresh = false) => {
     if (!forceRefresh) {
@@ -128,6 +183,14 @@ export function CityDashboard({ slug }: { slug: string }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={downloadBriefing}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#1E40AF] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 text-[#1E40AF]" />
+              Export Brief
+            </button>
             <button
               type="button"
               disabled={loading}
@@ -297,6 +360,66 @@ export function CityDashboard({ slug }: { slug: string }) {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* E. Interactive Preparedness Checklist & Emergency Helplines */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Household & Ward Preparedness Checklist
+              </h2>
+              <span className="font-mono text-[11px] text-[#047857] font-semibold">
+                {Object.values(checkedItems).filter(Boolean).length} / 5 Ready
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {[
+                { id: 'water', label: '72-hour drinking water & dry rations stored' },
+                { id: 'meds', label: 'First-aid kit & essential prescription medicines' },
+                { id: 'power', label: 'Power bank charged & waterproof document pouch' },
+                { id: 'route', label: 'Identified nearest hospital & high-ground shelter' },
+                { id: 'alerts', label: 'Subscribed to official NDMA SACHET / IMD alerts' },
+              ].map((item) => (
+                <label
+                  key={item.id}
+                  className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer transition ${
+                    checkedItems[item.id]
+                      ? 'border-emerald-200 bg-emerald-50/60 text-slate-900'
+                      : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-blue-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checkedItems[item.id])}
+                    onChange={() => togglePrepItem(item.id)}
+                    className="mt-0.5 accent-[#047857]"
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2">
+              <PhoneCall className="h-4 w-4 text-[#DC2626]" />
+              <h2 className="text-sm font-semibold text-slate-900">Verified Emergency Helplines (India)</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              {[
+                { label: 'National Emergency', num: '112' },
+                { label: 'Ambulance / Medical', num: '108' },
+                { label: 'Fire & Rescue', num: '101' },
+                { label: 'NDMA / Disaster', num: '1078' },
+              ].map((h) => (
+                <div key={h.num} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 flex items-center justify-between">
+                  <span className="text-slate-600">{h.label}</span>
+                  <span className="font-mono font-bold text-[#DC2626] text-sm">{h.num}</span>
+                </div>
+              ))}
             </div>
           </div>
         </section>

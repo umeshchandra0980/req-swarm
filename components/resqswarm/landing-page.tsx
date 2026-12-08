@@ -1,8 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
+import { API_BASE } from '@/lib/resqswarm-api'
 import {
   Activity,
   ArrowRight,
@@ -14,6 +16,7 @@ import {
   MapPin,
   Network,
   Radio,
+  Search,
   ShieldCheck,
   Zap,
 } from 'lucide-react'
@@ -26,8 +29,105 @@ const RADAR_NODES = [
   { id: 'DEL', name: 'New Delhi', x: 36, y: 18, risk: 'Heat & AQ Telemetry', color: '#047857' },
 ]
 
+const AGENT_DETAILS = [
+  {
+    name: 'City Intelligence Agent',
+    role: 'Geocoding, boundaries & emergency facilities',
+    tools: ['OSM Nominatim API', 'Overpass API (Hospitals, Fire, Police)'],
+    engine: 'Deterministic Geospatial Resolver',
+    sample: 'Resolved Hyderabad (17.3606, 78.4741) with nearby emergency facilities and administrative bounding box.',
+  },
+  {
+    name: 'Weather Analysis Agent',
+    role: 'Observed telemetry & 24h forecast trends',
+    tools: ['Open-Meteo Live API', 'OpenWeatherMap Cross-Check'],
+    engine: 'Groq (openai/gpt-oss-120b) + Schema Guard',
+    sample: 'Observed 29.8°C, 45% humidity, 11.2 km/h wind. Zero precipitation anomalies in 12h window.',
+  },
+  {
+    name: 'Disaster Risk Agent',
+    role: 'Evidence-backed hazard scoring without hallucination',
+    tools: ['WMO Threshold Matrix', 'NDMA SACHET CAP Feed'],
+    engine: 'Groq (openai/gpt-oss-120b) + Deterministic Guardrails',
+    sample: 'Rain alone does not confirm active flooding; classifies Flood Risk as LOW without gauge confirmation.',
+  },
+  {
+    name: 'Emergency Priority Agent',
+    role: 'Transparent urgency & population triage',
+    tools: ['Weighted Urgency Formula (55% / 30% / 15%)'],
+    engine: 'Deterministic Scoring Engine',
+    sample: 'Ranked Narsapur Delta Ward #1 (93.1 pts) due to 0.96 urgency and 1,450 affected residents.',
+  },
+  {
+    name: 'Supply Intelligence Agent',
+    role: 'Depot stock audits & honest shortage flags',
+    tools: ['Depot Inventory DB', 'Replenishment Threshold Monitor'],
+    engine: 'Deterministic Stock & Deficit Auditor',
+    sample: 'Audited 4 depots: 2,200 kg food, 3,800 L water, 550 med kits. Flags exact deficits without inventing stock.',
+  },
+  {
+    name: 'Route Intelligence Agent',
+    role: 'Dijkstra graph routing & flood-closure avoidance',
+    tools: ['Road Network Graph', 'Dijkstra Shortest-Path'],
+    engine: 'Deterministic Graph Router',
+    sample: 'Detected R-BRIDGE-1 BLOCKED; computed bypass via Attili–Bhimavaram Trunk (+14 min).',
+  },
+  {
+    name: 'Fleet Coordination Agent',
+    role: 'Payload capacity & flood-capable vehicle matching',
+    tools: ['Fleet Telemetry', 'Single-Assignment Constraint'],
+    engine: 'Deterministic Fleet Matcher',
+    sample: 'Cleared Amphibious 4x4 Charlie (750 kg) for RESTRICTED flood embankment corridor.',
+  },
+  {
+    name: 'Master Orchestrator Agent',
+    role: 'Conflict resolution, re-planning & HITL gating',
+    tools: ['OR-Tools CBC MILP Solver', 'LangGraph StateGraph'],
+    engine: 'Groq (openai/gpt-oss-120b) + OR-Tools + HITL Gate',
+    sample: 'Generated PLAN-002 (92.7% coverage, 3 routes updated) and paused for Human Commander approval.',
+  },
+]
+
+interface IndiaEvent {
+  id: string
+  category: string
+  title: string
+  issued_at: string
+  source: string
+}
+
 export function LandingPage() {
+  const router = useRouter()
   const [selectedNode, setSelectedNode] = useState(RADAR_NODES[0])
+  const [selectedAgent, setSelectedAgent] = useState(AGENT_DETAILS[0])
+  const [quickCity, setQuickCity] = useState('')
+  const [indiaEvents, setIndiaEvents] = useState<IndiaEvent[]>([])
+  const [feedMeta, setFeedMeta] = useState<{ seismic?: string; sachet?: string }>({})
+
+  useEffect(() => {
+    let active = true
+    fetch(`${API_BASE}/api/disasters/india`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return
+        setIndiaEvents((data.events || []).slice(0, 4))
+        setFeedMeta({
+          seismic: data.seismic?.status,
+          sachet: data.sachet?.status,
+        })
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    const clean = quickCity.trim()
+    if (!clean) return
+    router.push(`/city/${clean.toLowerCase().replace(/\s+/g, '-')}`)
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -57,6 +157,17 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('resq-open-cmd'))}
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs text-slate-600 hover:border-[#1E40AF] hover:text-[#1E40AF] transition cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Quick Jump</span>
+              <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                Ctrl+K
+              </kbd>
+            </button>
             <Link
               href="/city"
               className="rounded-lg bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition shadow-sm"
@@ -91,7 +202,27 @@ export function LandingPage() {
               city&apos;s risks and coordinate smarter emergency responses.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            {/* Quick Inline City Jump */}
+            <form onSubmit={handleQuickSearch} className="flex flex-wrap items-center gap-2 max-w-lg">
+              <div className="relative flex-1 min-w-[220px]">
+                <MapPin className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={quickCity}
+                  onChange={(e) => setQuickCity(e.target.value)}
+                  placeholder="Enter any city (e.g. Hyderabad, Chennai)..."
+                  className="w-full rounded-xl border border-slate-300 bg-[#F8FAFC] pl-10 pr-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#1E40AF]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 transition cursor-pointer shadow-xs"
+              >
+                Check City
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-3.5">
               <Link
                 href="/city"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#1E40AF] px-6 py-3.5 text-sm font-semibold text-white hover:bg-blue-800 transition shadow-sm"
@@ -125,13 +256,13 @@ export function LandingPage() {
             </div>
           </motion.div>
 
-          {/* Interactive Geospatial Visual (Crisp White + Cobalt) */}
+          {/* Interactive Geospatial Visual */}
           <div className="lg:col-span-5">
             <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
                   <Radio className="h-4 w-4 text-[#047857]" />
-                  Geospatial Intelligence Grid
+                  Interactive Geospatial Grid
                 </div>
                 <span className="font-mono text-[11px] text-[#1E40AF] font-medium">
                   Groq · Open-Meteo · OSM
@@ -188,16 +319,47 @@ export function LandingPage() {
                   <div className="text-[11px] text-slate-500">{selectedNode.risk}</div>
                 </div>
                 <Link
-                  href={`/city/${selectedNode.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  href={selectedNode.id === 'VJA' ? '/operations' : `/city/${selectedNode.name.toLowerCase().replace(/\s+/g, '-')}`}
                   className="inline-flex items-center gap-1 font-semibold text-[#1E40AF] hover:underline"
                 >
-                  Inspect City <ArrowRight className="h-3.5 w-3.5" />
+                  {selectedNode.id === 'VJA' ? 'Open Simulation' : 'Inspect City'} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Live India Disaster & Seismic Monitor */}
+      {indiaEvents.length > 0 && (
+        <section className="mx-auto max-w-[1320px] px-5 py-10 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#DC2626]" />
+              <h2 className="text-base font-bold text-slate-900">
+                Live India Disaster & Seismic Telemetry
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-mono">
+              <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[#047857]">
+                Seismic: {feedMeta.seismic || 'CONNECTED'}
+              </span>
+              <span className="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-slate-600">
+                NDMA SACHET: {feedMeta.sachet || 'CHECKED'}
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {indiaEvents.map((ev) => (
+              <div key={ev.id} className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs space-y-1 shadow-xs">
+                <div className="font-mono text-[10px] font-semibold text-[#1E40AF]">{ev.category}</div>
+                <div className="font-semibold text-slate-900 line-clamp-2">{ev.title}</div>
+                <div className="text-[11px] text-slate-500">{ev.source}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* How ResQSwarm Works */}
       <section className="mx-auto max-w-[1320px] px-5 py-14 border-b border-slate-200">
@@ -245,16 +407,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Multi-Agent Architecture */}
+      {/* Interactive 8-Agent Architecture Explorer */}
       <section id="architecture" className="mx-auto max-w-[1320px] px-5 py-14 border-b border-slate-200">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Collaborative 8-Agent LangGraph Architecture
+              Interactive 8-Agent LangGraph Architecture
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              Every agent operates over a shared typed state with structured JSON outputs, tool
-              calling, execution latency tracing, and deterministic fallback.
+              Click any agent below to inspect its tools, reasoning engine, and verified output contract.
             </p>
           </div>
           <Link
@@ -265,25 +426,67 @@ export function LandingPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { name: 'City Intelligence Agent', role: 'Geocoding, boundaries & emergency facilities' },
-            { name: 'Weather Analysis Agent', role: 'Observed telemetry & 24h forecast trends' },
-            { name: 'Disaster Risk Agent', role: 'Evidence-backed hazard scoring without hallucination' },
-            { name: 'Emergency Priority Agent', role: 'Transparent urgency & population triage' },
-            { name: 'Supply Intelligence Agent', role: 'Depot stock audits & honest shortage flags' },
-            { name: 'Route Intelligence Agent', role: 'Dijkstra graph routing & flood-closure avoidance' },
-            { name: 'Fleet Coordination Agent', role: 'Payload capacity & flood-capable vehicle matching' },
-            { name: 'Master Orchestrator Agent', role: 'Conflict resolution, re-planning & HITL gating' },
-          ].map((ag) => (
-            <div key={ag.name} className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5 shadow-xs">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Zap className="h-3.5 w-3.5 text-[#1E40AF] shrink-0" />
-                {ag.name}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {AGENT_DETAILS.map((ag) => {
+              const active = selectedAgent.name === ag.name
+              return (
+                <button
+                  key={ag.name}
+                  type="button"
+                  onClick={() => setSelectedAgent(ag)}
+                  className={`text-left rounded-xl border p-4 space-y-1 transition cursor-pointer ${
+                    active
+                      ? 'border-[#1E40AF] bg-blue-50/70 shadow-sm'
+                      : 'border-slate-200 bg-white hover:border-blue-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <Zap className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#1E40AF]' : 'text-slate-400'}`} />
+                    {ag.name}
+                  </div>
+                  <p className="text-xs text-slate-600">{ag.role}</p>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <div className="text-sm font-bold text-slate-900">{selectedAgent.name}</div>
+                <div className="text-xs text-slate-500">{selectedAgent.role}</div>
               </div>
-              <p className="text-xs text-slate-600">{ag.role}</p>
+              <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1E40AF]">
+                ACTIVE NODE
+              </span>
             </div>
-          ))}
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <div className="font-semibold text-slate-700 mb-1">Reasoning & Execution Engine</div>
+                <div className="font-mono text-[#1E40AF] bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2">
+                  {selectedAgent.engine}
+                </div>
+              </div>
+              <div>
+                <div className="font-semibold text-slate-700 mb-1">Connected Backend Tools</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedAgent.tools.map((t) => (
+                    <span key={t} className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] text-slate-700">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="font-semibold text-slate-700 mb-1">Example Verified Output</div>
+                <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-slate-800 leading-relaxed">
+                  {selectedAgent.sample}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

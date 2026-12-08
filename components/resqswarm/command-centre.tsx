@@ -13,6 +13,7 @@ import { SupplyAnalytics } from './supply-analytics'
 import { SwarmPipeline } from './swarm-pipeline'
 import { RoadCorridorMatrix } from './road-corridor-matrix'
 import { IntegrationHealth } from './integration-health'
+import { toast } from 'sonner'
 import {
   Activity,
   AlertTriangle,
@@ -136,14 +137,17 @@ export function CommandCentre() {
     return () => clearInterval(id)
   }, [autoTransit, state?.current_plan?.approval_status, state?.current_plan?.assignments])
 
-  const runAction = async (fn: () => Promise<OperationalState>) => {
+  const runAction = async (fn: () => Promise<OperationalState>, successMsg?: string) => {
     setBusy(true)
     setError(null)
     try {
       const next = await fn()
       setState(next)
+      if (successMsg) toast.success(successMsg)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Operation failed')
+      const msg = err instanceof Error ? err.message : 'Operation failed'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -158,6 +162,7 @@ export function CommandCentre() {
     a.download = `resqswarm-audit-cycle-${state.cycle}.json`
     a.click()
     URL.revokeObjectURL(url)
+    toast.success(`Exported Cycle #${state.cycle} audit report`)
   }
 
   if (!state) {
@@ -255,7 +260,7 @@ export function CommandCentre() {
                 disabled={busy}
                 onClick={() => {
                   setAutoTransit(false)
-                  runAction(() => resqApi.startSimulation(selectedPreset))
+                  runAction(() => resqApi.startSimulation(selectedPreset), 'Swarm simulation activated')
                 }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-[#1E40AF] px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 transition cursor-pointer disabled:opacity-50"
               >
@@ -281,11 +286,13 @@ export function CommandCentre() {
                 disabled={busy}
                 onClick={() => {
                   setAutoTransit(false)
-                  runAction(() =>
-                    resqApi.introduceDisruption(
-                      selectedDisruption,
-                      selectedDisruption === 'ROAD_BLOCKED' ? 'R-BRIDGE-1' : undefined
-                    )
+                  runAction(
+                    () =>
+                      resqApi.introduceDisruption(
+                        selectedDisruption,
+                        selectedDisruption === 'ROAD_BLOCKED' ? 'R-BRIDGE-1' : undefined
+                      ),
+                    `Disruption injected (${selectedDisruption}) — swarm re-planned`
                   )
                 }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition cursor-pointer disabled:opacity-50"
@@ -406,7 +413,7 @@ export function CommandCentre() {
           plan={state.current_plan}
           reasoningMode={state.reasoning_mode}
           busy={busy}
-          onApprove={() => runAction(() => resqApi.approvePlan())}
+          onApprove={() => runAction(() => resqApi.approvePlan(), 'Plan approved — fleet dispatched')}
           onReject={(reason) => {
             setAutoTransit(false)
             runAction(() => resqApi.rejectPlan(reason))

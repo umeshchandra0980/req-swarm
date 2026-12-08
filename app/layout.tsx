@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Fira_Code, Fira_Sans } from 'next/font/google'
+import { Toaster } from 'sonner'
+import { CommandPalette } from '@/components/resqswarm/command-palette'
 import './globals.css'
 
 const firaSans = Fira_Sans({
@@ -34,6 +36,8 @@ export default function RootLayout({
     <html lang="en" className={`${firaSans.variable} ${firaCode.variable} bg-[#F8FAFC]`}>
       <body className="font-sans antialiased bg-[#F8FAFC] text-slate-900 selection:bg-blue-100 selection:text-blue-900">
         {children}
+        <CommandPalette />
+        <Toaster position="bottom-right" richColors closeButton />
       </body>
     </html>
   )
