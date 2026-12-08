@@ -2,32 +2,39 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
-import { API_BASE } from '@/lib/resqswarm-api'
+import { AnimatePresence, motion } from 'framer-motion'
+import { API_BASE, resqApi } from '@/lib/resqswarm-api'
+import type { OperationalState } from '@/types/resqswarm'
+import { HERO_CITIES, type HeroCityPin } from './hero-live-map'
 import {
   Activity,
   ArrowRight,
   CloudRain,
   Compass,
   Cpu,
-  Database,
-  Globe2,
+  Droplets,
+  GitCompareArrows,
+  Loader2,
   MapPin,
   Network,
+  Play,
   Radio,
   Search,
-  ShieldCheck,
+  Thermometer,
+  Wind,
   Zap,
 } from 'lucide-react'
 
-const RADAR_NODES = [
-  { id: 'HYD', name: 'Hyderabad', x: 38, y: 48, risk: 'Live Weather + CAP', color: '#1E40AF' },
-  { id: 'VJA', name: 'Godavari Delta', x: 64, y: 54, risk: 'Active Sim Corridor', color: '#D97706' },
-  { id: 'MAA', name: 'Chennai', x: 52, y: 78, risk: 'Coastal Monitor', color: '#047857' },
-  { id: 'BOM', name: 'Mumbai', x: 20, y: 42, risk: 'Monsoon Watch', color: '#1E40AF' },
-  { id: 'DEL', name: 'New Delhi', x: 36, y: 18, risk: 'Heat & AQ Telemetry', color: '#047857' },
-]
+const HeroLiveMap = dynamic(() => import('./hero-live-map'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[320px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">
+      Loading Live Geospatial Map...
+    </div>
+  ),
+})
 
 const AGENT_DETAILS = [
   {
@@ -88,22 +95,62 @@ const AGENT_DETAILS = [
   },
 ]
 
+interface LiveWeatherMini {
+  temp: number
+  wind: number
+  humidity: number
+  rain: number
+}
+
 interface IndiaEvent {
   id: string
   category: string
   title: string
-  issued_at: string
   source: string
 }
 
 export function LandingPage() {
   const router = useRouter()
-  const [selectedNode, setSelectedNode] = useState(RADAR_NODES[0])
+  const [selectedCity, setSelectedCity] = useState<HeroCityPin>(HERO_CITIES[0])
+  const [liveWeather, setLiveWeather] = useState<LiveWeatherMini | null>(null)
+  const [weatherLoading, setWeatherLoading] = useState(false)
+
   const [selectedAgent, setSelectedAgent] = useState(AGENT_DETAILS[0])
   const [quickCity, setQuickCity] = useState('')
   const [indiaEvents, setIndiaEvents] = useState<IndiaEvent[]>([])
   const [feedMeta, setFeedMeta] = useState<{ seismic?: string; sachet?: string }>({})
 
+  // Live 2-Click Autonomous Re-Planning Sandbox state
+  const [simState, setSimState] = useState<OperationalState | null>(null)
+  const [simBusy, setSimBusy] = useState(false)
+
+  // Fetch real Open-Meteo weather whenever user clicks a city pin/pill on the hero map
+  useEffect(() => {
+    let active = true
+    setWeatherLoading(true)
+    fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${selectedCity.lat}&longitude=${selectedCity.lng}&current=temperature_2m,relative_humidity_2m,rain,wind_speed_10m`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.current) return
+        setLiveWeather({
+          temp: Number(d.current.temperature_2m),
+          humidity: Number(d.current.relative_humidity_2m),
+          rain: Number(d.current.rain ?? 0),
+          wind: Number(d.current.wind_speed_10m),
+        })
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setWeatherLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedCity])
+
+  // Fetch live India disaster telemetry
   useEffect(() => {
     let active = true
     fetch(`${API_BASE}/api/disasters/india`)
@@ -111,10 +158,7 @@ export function LandingPage() {
       .then((data) => {
         if (!active || !data) return
         setIndiaEvents((data.events || []).slice(0, 4))
-        setFeedMeta({
-          seismic: data.seismic?.status,
-          sachet: data.sachet?.status,
-        })
+        setFeedMeta({ seismic: data.seismic?.status, sachet: data.sachet?.status })
       })
       .catch(() => {})
     return () => {
@@ -129,11 +173,31 @@ export function LandingPage() {
     router.push(`/city/${clean.toLowerCase().replace(/\s+/g, '-')}`)
   }
 
+  const runSandboxInit = async () => {
+    setSimBusy(true)
+    try {
+      const next = await resqApi.startSimulation('default')
+      setSimState(next)
+    } finally {
+      setSimBusy(false)
+    }
+  }
+
+  const runSandboxDisruption = async () => {
+    setSimBusy(true)
+    try {
+      const next = await resqApi.introduceDisruption('ROAD_BLOCKED', 'R-BRIDGE-1')
+      setSimState(next)
+    } finally {
+      setSimBusy(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
-      {/* Clean Daylight Header */}
+      {/* Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-[1320px] px-5 py-3.5 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-[1340px] px-5 py-3 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1E40AF] text-white shadow-sm">
               <Cpu className="h-5 w-5" />
@@ -142,18 +206,10 @@ export function LandingPage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <Link href="/city" className="hover:text-[#1E40AF] transition">
-              City Intelligence
-            </Link>
-            <Link href="/operations" className="hover:text-[#1E40AF] transition">
-              AI Operations Centre
-            </Link>
-            <a href="#architecture" className="hover:text-[#1E40AF] transition">
-              Multi-Agent Architecture
-            </a>
-            <a href="#sources" className="hover:text-[#1E40AF] transition">
-              Data Sources
-            </a>
+            <Link href="/city" className="hover:text-[#1E40AF] transition">City Intelligence</Link>
+            <Link href="/operations" className="hover:text-[#1E40AF] transition">AI Operations Centre</Link>
+            <a href="#sandbox" className="hover:text-[#1E40AF] transition">Live Simulator</a>
+            <a href="#architecture" className="hover:text-[#1E40AF] transition">8-Agent Swarm</a>
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -184,25 +240,29 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Interactive Hero */}
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1320px] px-5 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="mx-auto max-w-[1340px] px-5 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="lg:col-span-7 space-y-6"
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-6 space-y-6"
           >
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-slate-900 leading-[1.1]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#1E40AF]">
+              <span className="h-2 w-2 rounded-full bg-[#047857] animate-pulse" />
+              Live Groq AI + Open-Meteo + OR-Tools Platform
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight text-slate-900 leading-[1.08]">
               Know the Risk. Predict the Impact. Coordinate the Response.
             </h1>
 
-            <p className="max-w-2xl text-base sm:text-lg text-slate-600 leading-relaxed">
+            <p className="max-w-xl text-base text-slate-600 leading-relaxed">
               Real-time disaster intelligence powered by collaborative AI agents. Understand your
               city&apos;s risks and coordinate smarter emergency responses.
             </p>
 
-            {/* Quick Inline City Jump */}
             <form onSubmit={handleQuickSearch} className="flex flex-wrap items-center gap-2 max-w-lg">
               <div className="relative flex-1 min-w-[220px]">
                 <MapPin className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -218,14 +278,14 @@ export function LandingPage() {
                 type="submit"
                 className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 transition cursor-pointer shadow-xs"
               >
-                Check City
+                Analyze City
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/city"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1E40AF] px-6 py-3.5 text-sm font-semibold text-white hover:bg-blue-800 transition shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1E40AF] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 transition shadow-sm"
               >
                 <Compass className="h-4 w-4" />
                 Explore Your City
@@ -233,112 +293,182 @@ export function LandingPage() {
               </Link>
               <Link
                 href="/operations"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 hover:border-[#1E40AF] hover:text-[#1E40AF] transition"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:border-[#1E40AF] hover:text-[#1E40AF] transition"
               >
                 <Network className="h-4 w-4 text-[#1E40AF]" />
                 Explore AI Operations
               </Link>
             </div>
-
-            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-slate-200 max-w-xl">
-              <div>
-                <div className="text-2xl font-bold text-slate-900 tabular-nums">8 Agents</div>
-                <div className="text-xs text-slate-500">LangGraph + Groq</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-[#1E40AF] tabular-nums">OR-Tools</div>
-                <div className="text-xs text-slate-500">Deterministic MILP</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-[#047857] tabular-nums">Live Feeds</div>
-                <div className="text-xs text-slate-500">Weather, OSM & CAP</div>
-              </div>
-            </div>
           </motion.div>
 
-          {/* Interactive Geospatial Visual */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                  <Radio className="h-4 w-4 text-[#047857]" />
-                  Interactive Geospatial Grid
-                </div>
-                <span className="font-mono text-[11px] text-[#1E40AF] font-medium">
-                  Groq · Open-Meteo · OSM
-                </span>
+          {/* Interactive Live Leaflet Map + Live Weather Card */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.1 }}
+            className="lg:col-span-6 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                <Radio className="h-4 w-4 text-[#047857]" />
+                Interactive Live City & Corridor Map
               </div>
-
-              <div className="relative h-[300px] w-full rounded-xl border border-slate-200 bg-white overflow-hidden">
-                <svg viewBox="0 0 100 100" className="h-full w-full">
-                  {[20, 40, 60, 80].map((v) => (
-                    <React.Fragment key={v}>
-                      <line x1={v} y1="0" x2={v} y2="100" stroke="#E2E8F0" strokeWidth="0.35" />
-                      <line x1="0" y1={v} x2="100" y2={v} stroke="#E2E8F0" strokeWidth="0.35" />
-                    </React.Fragment>
-                  ))}
-                  <circle cx="52" cy="54" r="24" fill="none" stroke="#93C5FD" strokeWidth="0.45" strokeDasharray="2 2" />
-                  <circle cx="52" cy="54" r="38" fill="none" stroke="#CBD5E1" strokeWidth="0.35" strokeDasharray="1.5 2" />
-                  <line x1="38" y1="48" x2="64" y2="54" stroke="#2563EB" strokeWidth="0.55" strokeDasharray="1.5 1" />
-                  <line x1="38" y1="48" x2="20" y2="42" stroke="#94A3B8" strokeWidth="0.45" />
-                  <line x1="38" y1="48" x2="52" y2="78" stroke="#047857" strokeWidth="0.5" />
-                  <line x1="38" y1="48" x2="36" y2="18" stroke="#94A3B8" strokeWidth="0.45" />
-                </svg>
-
-                {RADAR_NODES.map((node) => {
-                  const active = selectedNode.id === node.id
-                  return (
-                    <button
-                      key={node.id}
-                      type="button"
-                      onClick={() => setSelectedNode(node)}
-                      style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 group cursor-pointer focus:outline-none"
-                    >
-                      <span
-                        className="absolute inset-0 -m-2 rounded-full animate-ping opacity-25"
-                        style={{ backgroundColor: node.color }}
-                      />
-                      <span
-                        className={`relative flex h-3.5 w-3.5 rounded-full border-2 border-white shadow transition-transform ${
-                          active ? 'scale-125' : 'group-hover:scale-110'
-                        }`}
-                        style={{ backgroundColor: node.color }}
-                      />
-                      <span className="mt-1 block rounded bg-white/95 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-800 whitespace-nowrap border border-slate-200 shadow-xs">
-                        {node.name}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
-                <div>
-                  <div className="font-semibold text-slate-900">{selectedNode.name}</div>
-                  <div className="text-[11px] text-slate-500">{selectedNode.risk}</div>
-                </div>
-                <Link
-                  href={selectedNode.id === 'VJA' ? '/operations' : `/city/${selectedNode.name.toLowerCase().replace(/\s+/g, '-')}`}
-                  className="inline-flex items-center gap-1 font-semibold text-[#1E40AF] hover:underline"
-                >
-                  {selectedNode.id === 'VJA' ? 'Open Simulation' : 'Inspect City'} <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+              <div className="flex flex-wrap gap-1">
+                {HERO_CITIES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCity(c)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition cursor-pointer ${
+                      selectedCity.id === c.id
+                        ? 'bg-[#1E40AF] text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300'
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
               </div>
             </div>
+
+            <HeroLiveMap selected={selectedCity} onSelect={setSelectedCity} />
+
+            {/* Live Open-Meteo Telemetry Strip */}
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-slate-900">
+                  {selectedCity.name}, {selectedCity.state}
+                </div>
+                <div className="text-[11px] text-slate-500">{selectedCity.tag} · Live Open-Meteo</div>
+              </div>
+
+              {weatherLoading ? (
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E40AF]" /> Fetching live weather...
+                </div>
+              ) : liveWeather ? (
+                <div className="flex flex-wrap items-center gap-4 text-xs font-mono tabular-nums">
+                  <span className="flex items-center gap-1 text-slate-900 font-semibold">
+                    <Thermometer className="h-3.5 w-3.5 text-[#D97706]" /> {liveWeather.temp}°C
+                  </span>
+                  <span className="flex items-center gap-1 text-slate-700">
+                    <Droplets className="h-3.5 w-3.5 text-[#1E40AF]" /> {liveWeather.humidity}%
+                  </span>
+                  <span className="flex items-center gap-1 text-slate-700">
+                    <Wind className="h-3.5 w-3.5 text-blue-600" /> {liveWeather.wind} km/h
+                  </span>
+                  <span className="flex items-center gap-1 text-slate-700">
+                    <CloudRain className="h-3.5 w-3.5 text-[#047857]" /> {liveWeather.rain} mm
+                  </span>
+                </div>
+              ) : null}
+
+              <Link
+                href={selectedCity.id === 'VJA' ? '/operations' : `/city/${selectedCity.name.toLowerCase().replace(/\s+/g, '-')}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:underline"
+              >
+                {selectedCity.id === 'VJA' ? 'Open Sim' : 'Full AI Report'} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Live 2-Click Autonomous Re-Planning Sandbox */}
+      <section id="sandbox" className="mx-auto max-w-[1340px] px-5 py-12 border-b border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                Test Autonomous Self-Adapting Logistics Right Here
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Run the live backend swarm, then flood a critical bridge (`R-BRIDGE-1`) to watch
+                Dijkstra + OR-Tools re-route convoys in real time.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={simBusy}
+                onClick={runSandboxInit}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 transition cursor-pointer disabled:opacity-50"
+              >
+                {simBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                1. Run Initial Swarm Plan
+              </button>
+              <button
+                type="button"
+                disabled={simBusy || !simState}
+                onClick={runSandboxDisruption}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-700 transition cursor-pointer disabled:opacity-40"
+              >
+                <Zap className="h-3.5 w-3.5" />
+                2. Flood Bridge R-BRIDGE-1
+              </button>
+              <Link
+                href="/operations"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-slate-800 hover:border-[#1E40AF]"
+              >
+                Full Operations View <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
+
+          <AnimatePresence mode="wait">
+            {simState?.current_plan ? (
+              <motion.div
+                key={simState.current_plan.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-4"
+              >
+                {simState.current_plan.diff_from_previous && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1.5 text-xs">
+                    <div className="flex items-center gap-2 font-bold text-[#B45309]">
+                      <GitCompareArrows className="h-4 w-4" />
+                      Autonomous Re-Plan Triggered · {simState.current_plan.diff_from_previous.summary}
+                    </div>
+                    <ul className="list-disc pl-5 text-slate-800 space-y-0.5">
+                      {simState.current_plan.diff_from_previous.changes.map((c, idx) => (
+                        <li key={idx}>{c}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {simState.current_plan.assignments.slice(0, 3).map((a) => (
+                    <div key={a.id} className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs space-y-1">
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="font-bold text-[#1E40AF]">{a.id}</span>
+                        <span className="text-[#047857] font-semibold">{a.total_distance_km} km · {a.estimated_time_min}m</span>
+                      </div>
+                      <div className="font-semibold text-slate-900">{a.supplier_name} → {a.village_name}</div>
+                      <div className="text-slate-600">{a.vehicle_name} · Corridors: <span className="font-mono">{a.route_road_ids.join(' → ')}</span></div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] py-6 text-center text-xs text-slate-500">
+                Click <span className="font-semibold text-[#1E40AF]">1. Run Initial Swarm Plan</span> above to execute a live dispatch plan, then click <span className="font-semibold text-[#DC2626]">2. Flood Bridge R-BRIDGE-1</span> to watch it adapt.
+              </div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
       {/* Live India Disaster & Seismic Monitor */}
       {indiaEvents.length > 0 && (
-        <section className="mx-auto max-w-[1320px] px-5 py-10 border-b border-slate-200">
+        <section className="mx-auto max-w-[1340px] px-5 py-10 border-b border-slate-200">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[#DC2626]" />
-              <h2 className="text-base font-bold text-slate-900">
-                Live India Disaster & Seismic Telemetry
-              </h2>
+              <h2 className="text-base font-bold text-slate-900">Live India Disaster & Seismic Telemetry</h2>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-mono">
               <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[#047857]">
@@ -361,67 +491,16 @@ export function LandingPage() {
         </section>
       )}
 
-      {/* How ResQSwarm Works */}
-      <section className="mx-auto max-w-[1320px] px-5 py-14 border-b border-slate-200">
-        <div className="max-w-2xl mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            From Public City Awareness to Autonomous Fleet Dispatch
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            ResQSwarm separates verified public intelligence from human-gated emergency logistics,
-            ensuring transparent evidence at every step.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-          {[
-            {
-              icon: <MapPin className="h-5 w-5 text-[#1E40AF]" />,
-              title: '1. Geocode & Map City',
-              desc: 'Resolves coordinates, boundaries, and nearby hospitals, fire stations, and police posts via Nominatim & Overpass.',
-            },
-            {
-              icon: <CloudRain className="h-5 w-5 text-blue-600" />,
-              title: '2. Live Weather & CAP Alerts',
-              desc: 'Fetches real-time Open-Meteo observations, 48h forecasts, and NDMA SACHET official CAP warnings.',
-            },
-            {
-              icon: <Cpu className="h-5 w-5 text-[#047857]" />,
-              title: '3. 8-Agent LangGraph Swarm',
-              desc: 'Specialised Groq-powered agents evaluate hazards, prioritise demand, and compute OR-Tools MILP allocations.',
-            },
-            {
-              icon: <ShieldCheck className="h-5 w-5 text-[#D97706]" />,
-              title: '4. Self-Adapting & HITL Gate',
-              desc: 'When roads flood or vehicles fail, the swarm autonomously re-plans and awaits human commander approval.',
-            },
-          ].map((item) => (
-            <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5 shadow-xs">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC]">
-                {item.icon}
-              </div>
-              <h3 className="text-base font-semibold text-slate-900">{item.title}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Interactive 8-Agent Architecture Explorer */}
-      <section id="architecture" className="mx-auto max-w-[1320px] px-5 py-14 border-b border-slate-200">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Interactive 8-Agent LangGraph Architecture
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Click any agent below to inspect its tools, reasoning engine, and verified output contract.
+      <section id="architecture" className="mx-auto max-w-[1340px] px-5 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Interactive 8-Agent LangGraph Swarm</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Select any specialised agent to inspect its live tools, Groq reasoning model, and output contract.
             </p>
           </div>
-          <Link
-            href="/operations"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E40AF] hover:underline"
-          >
+          <Link href="/operations" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E40AF] hover:underline">
             Launch Operations Centre <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -436,9 +515,7 @@ export function LandingPage() {
                   type="button"
                   onClick={() => setSelectedAgent(ag)}
                   className={`text-left rounded-xl border p-4 space-y-1 transition cursor-pointer ${
-                    active
-                      ? 'border-[#1E40AF] bg-blue-50/70 shadow-sm'
-                      : 'border-slate-200 bg-white hover:border-blue-300'
+                    active ? 'border-[#1E40AF] bg-blue-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-blue-300'
                   }`}
                 >
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -451,87 +528,57 @@ export function LandingPage() {
             })}
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <div className="text-sm font-bold text-slate-900">{selectedAgent.name}</div>
-                <div className="text-xs text-slate-500">{selectedAgent.role}</div>
-              </div>
-              <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1E40AF]">
-                ACTIVE NODE
-              </span>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <div className="font-semibold text-slate-700 mb-1">Reasoning & Execution Engine</div>
-                <div className="font-mono text-[#1E40AF] bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2">
-                  {selectedAgent.engine}
-                </div>
-              </div>
-              <div>
-                <div className="font-semibold text-slate-700 mb-1">Connected Backend Tools</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedAgent.tools.map((t) => (
-                    <span key={t} className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] text-slate-700">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="font-semibold text-slate-700 mb-1">Example Verified Output</div>
-                <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-slate-800 leading-relaxed">
-                  {selectedAgent.sample}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Supported Data Sources */}
-      <section id="sources" className="mx-auto max-w-[1320px] px-5 py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 space-y-3">
-            <h2 className="text-2xl font-bold text-slate-900">
-              Verified Data Sources & Honest Provenance
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              ResQSwarm never fabricates live weather, river gauges, or supplier stock. Simulated
-              disaster scenarios are explicitly badged as simulated, while city intelligence uses
-              live open APIs and reports missing agency credentials transparently.
-            </p>
-            <Link
-              href="/operations"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E40AF] hover:underline pt-1"
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedAgent.name}
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.2 }}
+              className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
             >
-              View Live Integration Health <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-            {[
-              { icon: <Globe2 className="h-4 w-4 text-[#1E40AF]" />, title: 'Open-Meteo & OpenWeather', desc: 'Live temperature, humidity, wind, precipitation & 48h hourly forecasts.' },
-              { icon: <MapPin className="h-4 w-4 text-[#047857]" />, title: 'OSM Nominatim & Overpass', desc: 'Geocoding, administrative metadata, and nearby hospitals & fire stations.' },
-              { icon: <Activity className="h-4 w-4 text-[#D97706]" />, title: 'NDMA SACHET CAP & Seismic', desc: 'Official CAP RSS alerts, India seismic feed, and honest IMD credential status.' },
-              { icon: <Database className="h-4 w-4 text-blue-700" />, title: 'Groq AI + OR-Tools MILP', desc: 'openai/gpt-oss-120b reasoning paired with deterministic CBC optimization.' },
-            ].map((src) => (
-              <div key={src.title} className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-2 font-semibold text-slate-900">
-                  {src.icon}
-                  {src.title}
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <div className="text-sm font-bold text-slate-900">{selectedAgent.name}</div>
+                  <div className="text-xs text-slate-500">{selectedAgent.role}</div>
                 </div>
-                <p className="text-slate-600 leading-relaxed">{src.desc}</p>
+                <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1E40AF]">
+                  ACTIVE NODE
+                </span>
               </div>
-            ))}
-          </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <div className="font-semibold text-slate-700 mb-1">Reasoning & Execution Engine</div>
+                  <div className="font-mono text-[#1E40AF] bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2">
+                    {selectedAgent.engine}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-semibold text-slate-700 mb-1">Connected Backend Tools</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedAgent.tools.map((t) => (
+                      <span key={t} className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] text-slate-700">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-semibold text-slate-700 mb-1">Example Verified Output</div>
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-slate-800 leading-relaxed">
+                    {selectedAgent.sample}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
       <footer className="border-t border-slate-200 bg-white py-6 px-5">
-        <div className="mx-auto max-w-[1320px] flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>ResQSwarm 2.0 · Autonomous Emergency Intelligence & Logistics Platform</span>
+        <div className="mx-auto max-w-[1340px] flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+          <span>ResQSwarm 2.0 · Real-Time Disaster Intelligence & Autonomous Response Platform</span>
           <div className="flex items-center gap-4">
             <Link href="/city" className="hover:text-slate-900">City Search</Link>
             <Link href="/operations" className="hover:text-slate-900">Operations Centre</Link>
